@@ -2,7 +2,14 @@
 // schema.org format it reads for business details. Shown on the home page.
 // The details come from Admin → Settings, so they stay in sync automatically.
 import { useSiteSettings } from "@/hooks/use-site-settings";
-import { CURRENCY_CODE, DEFAULT_SHARE_IMAGE, SITE_NAME, SITE_URL, absoluteUrl } from "@/lib/seo";
+import {
+  CURRENCY_CODE,
+  DEFAULT_SHARE_IMAGE,
+  SITE_ALT_NAMES,
+  SITE_NAME,
+  SITE_URL,
+  absoluteUrl,
+} from "@/lib/seo";
 
 export function StoreSchema() {
   const { settings } = useSiteSettings();
@@ -13,6 +20,8 @@ export function StoreSchema() {
     "@type": "MobilePhoneStore",
     "@id": `${SITE_URL}/#store`,
     name: settings.shop_name || SITE_NAME,
+    alternateName: SITE_ALT_NAMES,
+    parentOrganization: { "@id": `${SITE_URL}/#organization` },
     url: `${SITE_URL}/`,
     logo: absoluteUrl("/icon-512.png"),
     image: absoluteUrl(DEFAULT_SHARE_IMAGE),

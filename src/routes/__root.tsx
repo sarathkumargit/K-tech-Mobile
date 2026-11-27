@@ -88,7 +88,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { title: "K-Tech — Mobile Phones, Accessories & Repairs" },
+      { title: "K-Tech (KTech) — Mobile Phones, Accessories & Repairs" },
       {
         name: "description",
         content:
@@ -203,8 +203,22 @@ function AppSplash() {
           <span className="font-display text-2xl tracking-tight text-foreground">K-TECH</span>
         </div>
       </div>
-      <div className="flex flex-1 items-center justify-center" role="status" aria-label="Loading">
-        <span className="h-8 w-8 animate-spin rounded-full border-2 border-border border-t-primary" />
+      {/* Real text and links in the pre-drawn HTML, so search engines that read
+          the page before the app starts still see who the shop is. */}
+      <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
+        <span
+          role="status"
+          aria-label="Loading"
+          className="h-8 w-8 animate-spin rounded-full border-2 border-border border-t-primary"
+        />
+        <p className="max-w-sm text-sm text-muted-foreground">
+          K-Tech (KTech) — mobile phones, accessories and phone repairs in Sri Lanka.
+        </p>
+        <nav className="flex gap-4 text-sm text-muted-foreground">
+          <a href="/shop">Shop</a>
+          <a href="/about">About</a>
+          <a href="/contact">Contact</a>
+        </nav>
       </div>
     </div>
   );

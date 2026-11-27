@@ -21,9 +21,9 @@ function AboutPage() {
             Your Trusted Mobile Shop
           </h1>
           <p className="mx-auto mt-4 max-w-2xl text-base text-foreground/75">
-            K-Tech started with one goal: make reliable phones, genuine accessories, and honest
-            repairs accessible to everyone. Whether you want the latest flagship, a tested pre-owned
-            phone, or a quick screen fix — we've got you covered.
+            K-Tech (KTech) started with one goal: make reliable phones, genuine accessories, and
+            honest repairs accessible to everyone. Whether you want the latest flagship, a tested
+            pre-owned phone, or a quick screen fix — we've got you covered.
           </p>
         </div>
       </section>

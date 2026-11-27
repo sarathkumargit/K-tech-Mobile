@@ -17,6 +17,9 @@ export const SITE_URL = (
 
 export const SITE_NAME = "K-Tech";
 
+/** Other ways people type the shop's name into Google (used in schema.org data). */
+export const SITE_ALT_NAMES = ["KTech", "K Tech", "K-Tech Mobile", "KTech Mobile"];
+
 /** Shared preview picture (1200 × 630), in /public. */
 export const DEFAULT_SHARE_IMAGE = "/og-image.jpg";
 

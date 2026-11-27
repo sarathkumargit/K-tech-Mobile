@@ -20,7 +20,7 @@ import { useRepair } from "@/components/repair/repair-context";
 import { useSiteSettings } from "@/hooks/use-site-settings";
 import { StoreSchema } from "@/components/seo/store-schema";
 import { HERO_IMAGE } from "@/lib/hero-image";
-import { PAGES, SITE_NAME, SITE_URL, jsonLd, seo } from "@/lib/seo";
+import { PAGES, SITE_ALT_NAMES, SITE_NAME, SITE_URL, absoluteUrl, jsonLd, seo } from "@/lib/seo";
 import { qk } from "@/lib/query-keys";
 import { getCategories } from "@/services/categoryService";
 import { cn } from "@/lib/utils";
@@ -43,8 +43,20 @@ export const Route = createFileRoute("/")({
         jsonLd({
           "@context": "https://schema.org",
           "@type": "WebSite",
+          "@id": `${SITE_URL}/#website`,
           name: SITE_NAME,
+          alternateName: SITE_ALT_NAMES,
           url: `${SITE_URL}/`,
+          publisher: { "@id": `${SITE_URL}/#organization` },
+        }),
+        jsonLd({
+          "@context": "https://schema.org",
+          "@type": "Organization",
+          "@id": `${SITE_URL}/#organization`,
+          name: SITE_NAME,
+          alternateName: SITE_ALT_NAMES,
+          url: `${SITE_URL}/`,
+          logo: absoluteUrl("/icon-512.png"),
         }),
       ],
     };
@@ -110,7 +122,8 @@ function Index() {
             Shop
           </h1>
           <p className="mt-2 text-sm text-foreground/70">
-            Brand new &amp; used phones, accessories, and expert repairs — all under one roof.
+            K-Tech brings you brand new &amp; used phones, accessories, and expert repairs — all
+            under one roof.
           </p>
           <div className="mt-5 flex flex-col gap-3">
             <Link
@@ -157,7 +170,8 @@ function Index() {
               Shop
             </h1>
             <p className="mt-5 max-w-md text-base text-foreground/70 sm:text-lg">
-              Brand new &amp; used phones, accessories, and expert repairs — all under one roof.
+              K-Tech brings you brand new &amp; used phones, accessories, and expert repairs — all
+              under one roof.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <Link
