@@ -21,3 +21,9 @@
   # Content Security Policy — tightened for this SPA + Supabase backend.
   # Update the nonce/hash approach if you add inline scripts in the future.
   Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; frame-ancestors 'none'; base-uri 'self'; form-action 'self';
+
+# Android app download: correct file type, and always save it as a file.
+/k-tech-mobile.apk
+  Content-Type: application/vnd.android.package-archive
+  Content-Disposition: attachment; filename="K-Tech.apk"
+  Cache-Control: no-cache

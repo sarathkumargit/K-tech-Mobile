@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import LOGO from "@/assets/logo.jpg";
-import { MessageCircle, Wrench } from "lucide-react";
+import { Download, MessageCircle, Wrench } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useRepair } from "@/components/repair/repair-context";
 import { useSiteSettings } from "@/hooks/use-site-settings";
@@ -31,6 +31,16 @@ export function Footer() {
               Your trusted mobile phone shop. Brand new phones, used phones, accessories, and expert
               repairs — all in one place.
             </p>
+            {/* Android app (public/k-tech-mobile.apk). `download` makes the browser save it. */}
+            <a
+              href="/k-tech-mobile.apk"
+              download="K-Tech.apk"
+              type="application/vnd.android.package-archive"
+              className="mt-4 inline-flex items-center gap-2 rounded-full bg-primary-foreground/15 px-3 py-1.5 text-xs font-semibold transition-colors hover:bg-cozy-orange"
+            >
+              <Download className="h-4 w-4" />
+              Download Android App
+            </a>
           </div>
 
           <div>
