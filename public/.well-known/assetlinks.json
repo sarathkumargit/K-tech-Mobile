@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "lk.ktech.app",
+        "sha256_cert_fingerprints": ["CB:46:0F:F7:46:86:B8:B3:D8:CD:8B:10:B1:19:4F:C0:5A:3B:F7:9F:B1:B8:42:82:BE:55:50:63:92:8B:C2:F8"]
+      }
+    }]
