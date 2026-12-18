@@ -1,12 +1,26 @@
 {
+  "id": "/",
   "name": "K-Tech — Mobile Phones, Accessories & Repairs",
   "short_name": "K-Tech",
+  "description": "Brand new and used mobile phones, accessories and phone repairs from K-Tech, Sri Lanka.",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#ffffff",
   "theme_color": "#BF360C",
   "icons": [
-    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
   ]
 }

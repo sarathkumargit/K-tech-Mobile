@@ -224,10 +224,22 @@ function AppSplash() {
   );
 }
 
+// Turns on public/sw.js (offline page + installable app). Live site only, so
+// local development is never affected.
+function useServiceWorker() {
+  useEffect(() => {
+    if (!import.meta.env.PROD || !("serviceWorker" in navigator)) return;
+    navigator.serviceWorker.register("/sw.js").catch(() => {
+      // Not supported or blocked: the site works exactly as before.
+    });
+  }, []);
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const hydrated = useHydrated();
   useReloadOnStaleChunks();
+  useServiceWorker();
 
   if (!hydrated) return <AppSplash />;
 
