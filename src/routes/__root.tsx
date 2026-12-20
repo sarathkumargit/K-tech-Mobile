@@ -108,7 +108,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:locale", content: "en_LK" },
       { property: "og:image", content: absoluteUrl(DEFAULT_SHARE_IMAGE) },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "theme-color", content: "#BF360C" },
+      { name: "theme-color", content: "#1452DC" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
@@ -194,13 +194,15 @@ function useReloadOnStaleChunks() {
 // matches what the browser draws first — no hydration errors.
 function AppSplash() {
   return (
-    <div className="flex min-h-screen flex-col bg-background">
-      <div className="sticky top-0 z-50 border-b border-border bg-background/85">
-        <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-4 sm:px-6 lg:px-8">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-cozy-orange to-cozy-burnt shadow-sm">
+    <div className="flex min-h-screen flex-col">
+      <div className="sticky top-0 z-50 px-3 pt-2 sm:px-4 lg:px-6">
+        <div className="glass mx-auto flex h-16 max-w-7xl items-center gap-2 rounded-[28px] px-3 sm:px-4">
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-cozy-orange to-cozy-burnt shadow-sm">
             <span className="font-display text-lg text-primary-foreground">K</span>
           </div>
-          <span className="font-display text-2xl tracking-tight text-foreground">K-TECH</span>
+          <span className="font-display text-2xl font-extrabold tracking-tight text-foreground">
+            K-TECH
+          </span>
         </div>
       </div>
       {/* Real text and links in the pre-drawn HTML, so search engines that read
@@ -248,7 +250,7 @@ function RootComponent() {
       <AuthProvider>
         <RepairProvider>
           {/* Bottom padding on phones keeps the footer clear of the fixed tab bar. */}
-          <div className="flex min-h-screen flex-col pb-[calc(4.25rem+env(safe-area-inset-bottom))] md:pb-0">
+          <div className="flex min-h-screen flex-col pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-0">
             <Header />
             <main className="min-h-[calc(100svh-4rem)] flex-1">
               {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}

@@ -93,58 +93,58 @@ function Index() {
   return (
     <div>
       <StoreSchema />
-      {/* Hero — MOBILE: background image with bottom text overlay */}
-      <section
-        className="sm:hidden relative overflow-hidden"
-        style={{
-          backgroundImage: `url(${HERO_IMAGE})`,
-          backgroundSize: "cover",
-          backgroundPosition: "center center",
-          minHeight: "100svh",
-        }}
-      >
-        {/* Bottom gradient so text is always readable */}
-        <div className="absolute inset-0 bg-gradient-to-b from-[#fce8d5] via-[#fce8d5]/60 via-40% to-transparent" />
-
-        {/* Content — centered, pinned to top */}
-        <div className="absolute inset-x-0 top-0 px-5 pt-20 text-center">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-cozy-burnt/30 bg-cozy-burnt/10 px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-cozy-burnt">
-            <Flame className="h-3 w-3" />
+      {/* Hero — MOBILE: glass badge, headline and buttons, then the products */}
+      <section className="flex min-h-[calc(100svh-10rem)] flex-col overflow-hidden sm:hidden">
+        <div className="px-5 pt-5 text-center">
+          <span className="glass inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-wide text-primary">
+            <Flame className="h-3.5 w-3.5 text-[#ff6a2b]" />
             {offers.data && offers.data.length > 0
               ? `${offers.data.length} offer${offers.data.length === 1 ? "" : "s"} live now`
               : "Phones · Accessories · Repairs"}
           </span>
-          <h1 className="mt-3 font-display text-4xl leading-[1.05] tracking-tight text-foreground">
+          <h1 className="mt-4 font-display text-[2.6rem] leading-[1.03] font-extrabold tracking-[-0.03em] text-foreground">
             Your Trusted
             <br />
-            <span className="text-cozy-burnt">Mobile Phone</span>
+            <span className="text-primary">Mobile Phone</span>
             <br />
             Shop
           </h1>
-          <p className="mt-2 text-sm text-foreground/70">
+          <p className="mt-3 text-[15px] leading-snug text-foreground/75">
             K-Tech brings you brand new &amp; used phones, accessories, and expert repairs — all
             under one roof.
           </p>
-          <div className="mt-5 flex flex-col gap-3">
+          <div className="mt-6 flex flex-col gap-3">
             <Link
               to="/shop"
-              className="flex items-center justify-center gap-2 rounded-2xl bg-cozy-burnt py-4 text-base font-bold text-white shadow-lg active:scale-95"
+              className="glass-primary flex items-center justify-center gap-2 rounded-full py-4 text-base font-bold active:scale-[0.98]"
             >
               Visit Shop
               <ArrowRight className="h-5 w-5" />
             </Link>
             <button
               onClick={openRepair}
-              className="flex items-center justify-center gap-2 rounded-2xl border-2 border-cozy-burnt/50 bg-white/70 py-3.5 text-sm font-semibold text-cozy-burnt"
+              className="glass flex items-center justify-center gap-2 rounded-full py-3.5 text-[15px] font-semibold text-foreground active:scale-[0.98]"
             >
               <Wrench className="h-4 w-4" />
               Book a Repair
             </button>
           </div>
         </div>
+        <img
+          src={HERO_IMAGE}
+          alt="Phones, earbuds, a smartwatch and chargers on a display stand"
+          className="mt-2 min-h-[240px] w-full flex-1 object-cover"
+          style={{
+            objectPosition: "66% 60%",
+            maskImage:
+              "linear-gradient(to bottom, transparent 0%, #000 22%, #000 80%, transparent 100%)",
+            WebkitMaskImage:
+              "linear-gradient(to bottom, transparent 0%, #000 22%, #000 80%, transparent 100%)",
+          }}
+        />
       </section>
 
-      {/* Hero — DESKTOP: background image + gradient overlay */}
+      {/* Hero — DESKTOP: products photo on the right, glass text panel on the left */}
       <section
         className="relative hidden overflow-hidden sm:block"
         style={{
@@ -153,37 +153,37 @@ function Index() {
           backgroundPosition: "center top",
         }}
       >
-        <div className="absolute inset-0 bg-gradient-to-r from-[#fce8d5] from-30% via-[#fce8d5]/50 via-50% to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#eef4ff] from-25% via-[#eef4ff]/40 via-50% to-transparent" />
         <div className="relative mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-24">
           <div className="max-w-lg">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-cozy-burnt/30 bg-cozy-burnt/10 px-3.5 py-1.5 text-xs font-bold uppercase tracking-widest text-cozy-burnt">
-              <Flame className="h-3.5 w-3.5" />
+            <span className="glass inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-bold uppercase tracking-wide text-primary">
+              <Flame className="h-3.5 w-3.5 text-[#ff6a2b]" />
               {offers.data && offers.data.length > 0
                 ? `${offers.data.length} offer${offers.data.length === 1 ? "" : "s"} live now`
                 : "Phones · Accessories · Repairs"}
             </span>
-            <h1 className="mt-5 font-display text-5xl leading-[1.05] tracking-tight text-foreground sm:text-6xl lg:text-7xl">
+            <h1 className="mt-5 font-display text-5xl leading-[1.03] font-extrabold tracking-[-0.03em] text-foreground sm:text-6xl lg:text-7xl">
               Your Trusted
               <br />
-              <span className="text-cozy-burnt">Mobile Phone</span>
+              <span className="text-primary">Mobile Phone</span>
               <br />
               Shop
             </h1>
-            <p className="mt-5 max-w-md text-base text-foreground/70 sm:text-lg">
+            <p className="mt-5 max-w-md text-base text-foreground/75 sm:text-lg">
               K-Tech brings you brand new &amp; used phones, accessories, and expert repairs — all
               under one roof.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <Link
                 to="/shop"
-                className="inline-flex items-center gap-2 rounded-xl bg-cozy-burnt px-6 py-3 font-semibold text-white shadow-md transition-transform hover:scale-105"
+                className="glass-primary inline-flex items-center gap-2 rounded-full px-7 py-3.5 font-semibold transition-transform hover:scale-105"
               >
                 Shop Now
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <button
                 onClick={openRepair}
-                className="inline-flex items-center gap-2 rounded-xl border border-cozy-burnt/50 bg-white/50 px-6 py-3 font-semibold text-cozy-burnt transition-colors hover:bg-white/80"
+                className="glass inline-flex items-center gap-2 rounded-full px-7 py-3.5 font-semibold text-foreground transition-colors hover:bg-white/75"
               >
                 <Wrench className="h-4 w-4" />
                 Book a Repair

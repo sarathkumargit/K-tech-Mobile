@@ -238,7 +238,7 @@ function ProductPage({ product }: { product: ProductWithImages }) {
           <div className="mt-5 flex items-center gap-2 text-sm">
             {inStock ? (
               <>
-                <span className="flex h-2 w-2 rounded-full bg-accent" />
+                <span className="flex h-2 w-2 rounded-full bg-cozy-orange" />
                 <span className="font-medium text-foreground">
                   In stock
                   {product.stock_quantity <= 5 ? ` · only ${product.stock_quantity} left` : ""}

@@ -21,7 +21,7 @@ export function ProductCard({ product }: { product: ProductListItem }) {
     <Link
       to="/product/$slug"
       params={{ slug: product.slug }}
-      className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-card transition-all hover:-translate-y-1 hover:shadow-lg hover:shadow-cozy-orange/15"
+      className="group flex flex-col overflow-hidden rounded-3xl border border-white/70 bg-card shadow-[inset_0_1px_1px_rgba(255,255,255,0.95),0_12px_30px_-18px_rgba(16,56,140,0.45)] transition-all hover:-translate-y-1 hover:shadow-[inset_0_1px_1px_rgba(255,255,255,0.95),0_18px_36px_-16px_rgba(16,56,140,0.5)]"
     >
       <div className="relative aspect-square overflow-hidden bg-secondary/40">
         <ProductImage src={product.image_url} alt={product.name} />

@@ -50,11 +50,13 @@ export function Header() {
   };
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border bg-background/85 backdrop-blur-xl">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-50 px-3 pt-2 sm:px-4 lg:px-6">
+      <div className="glass mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 rounded-[28px] pr-2.5 pl-3 sm:pr-3 sm:pl-4">
         <Link to="/" className="flex shrink-0 items-center gap-2">
-          <img src={LOGO} alt="K-Tech" className="h-9 w-9 rounded-xl object-cover shadow-sm" />
-          <span className="font-display text-2xl tracking-tight text-foreground">K-TECH</span>
+          <img src={LOGO} alt="K-Tech" className="h-10 w-10 rounded-full object-cover shadow-sm" />
+          <span className="font-display text-2xl font-extrabold tracking-tight text-foreground">
+            K-TECH
+          </span>
         </Link>
 
         {/* Desktop search */}
@@ -64,7 +66,7 @@ export function Header() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search phones, brands, accessories…"
-            className="w-full rounded-full border border-input bg-secondary/60 py-2 pl-9 pr-4 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-accent focus:bg-card"
+            className="w-full rounded-full border border-white/80 bg-white/55 py-2 pl-9 pr-4 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-cozy-orange focus:bg-white/80"
           />
         </form>
 
@@ -77,7 +79,7 @@ export function Header() {
                 to={link.to}
                 className={cn(
                   "text-sm font-semibold transition-colors",
-                  active ? "text-primary" : "text-muted-foreground hover:text-foreground",
+                  active ? "text-primary" : "text-foreground/80 hover:text-foreground",
                 )}
               >
                 {link.label}
@@ -89,7 +91,7 @@ export function Header() {
         <div className="flex items-center gap-1.5">
           <button
             onClick={openRepair}
-            className="hidden items-center gap-1.5 rounded-full bg-cozy-burnt px-3.5 py-2 text-xs font-bold uppercase tracking-wide text-primary-foreground transition-transform hover:scale-105 sm:flex"
+            className="glass-primary hidden items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold uppercase tracking-wide transition-transform hover:scale-105 sm:flex"
           >
             <Wrench className="h-3.5 w-3.5" />
             Repair
@@ -111,7 +113,7 @@ export function Header() {
 
           <button
             onClick={() => setSearchOpen((o) => !o)}
-            className="flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground md:hidden"
+            className="glass flex h-11 w-11 items-center justify-center rounded-full text-foreground transition-transform active:scale-95 md:hidden"
             aria-label="Search"
           >
             <Search className="h-5 w-5" />
@@ -176,7 +178,7 @@ export function Header() {
           </Link>
 
           <button
-            className="flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground lg:hidden"
+            className="glass flex h-11 w-11 items-center justify-center rounded-full text-foreground transition-transform active:scale-95 lg:hidden"
             aria-label="Menu"
             onClick={() => setOpen((o) => !o)}
           >
@@ -189,7 +191,7 @@ export function Header() {
       {searchOpen && (
         <form
           onSubmit={submitSearch}
-          className="border-t border-border bg-background px-4 py-3 md:hidden"
+          className="glass mx-auto mt-2 max-w-7xl rounded-3xl px-4 py-3 md:hidden"
         >
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -198,7 +200,7 @@ export function Header() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search phones, brands, accessories…"
-              className="w-full rounded-full border border-input bg-secondary/60 py-2.5 pl-9 pr-4 text-sm text-foreground outline-none focus:border-accent"
+              className="w-full rounded-full border border-white/80 bg-white/60 py-2.5 pl-9 pr-4 text-sm text-foreground outline-none focus:border-cozy-orange"
             />
           </div>
         </form>
@@ -206,7 +208,7 @@ export function Header() {
 
       {/* Mobile nav */}
       {open && (
-        <nav className="border-t border-border bg-background px-4 py-3 lg:hidden">
+        <nav className="glass mx-auto mt-2 max-w-7xl rounded-3xl px-5 py-3 lg:hidden">
           {navLinks.map((link) => (
             <Link
               key={link.to}
@@ -222,12 +224,12 @@ export function Header() {
               setOpen(false);
               openRepair();
             }}
-            className="mt-2 flex w-full items-center justify-center gap-2 rounded-full bg-cozy-burnt px-4 py-2.5 text-sm font-bold uppercase tracking-wide text-primary-foreground"
+            className="glass-primary mt-2 flex w-full items-center justify-center gap-2 rounded-full px-4 py-3 text-sm font-bold uppercase tracking-wide"
           >
             <Wrench className="h-4 w-4" />
             Phone Repair
           </button>
-          <div className="mt-2 border-t border-border pt-2">
+          <div className="mt-2 border-t border-white/70 pt-2">
             {user ? (
               <>
                 {isAdmin && (
