@@ -36,7 +36,7 @@ function AccountPage() {
 
   const orders = useQuery({
     queryKey: qk.myOrders(userId),
-    queryFn: getMyOrders,
+    queryFn: () => getMyOrders(userId as string),
     enabled: Boolean(userId),
   });
 

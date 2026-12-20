@@ -24,11 +24,15 @@ export async function placeOrder(address: ShippingAddress, notes?: string) {
   return data as string; // new order id
 }
 
-export function getMyOrders() {
+// The signed-in person's own orders. The user filter matters for admins: the
+// database lets them read every order, so without it an admin's "My orders"
+// listed all customers' orders.
+export function getMyOrders(userId: string) {
   return unwrap<OrderWithItems[]>(
     getSupabase()
       .from("orders")
       .select("*, order_items(*)")
+      .eq("user_id", userId)
       .order("created_at", { ascending: false }),
   );
 }
@@ -91,6 +95,20 @@ export async function updateOrderNotes(id: string, notes: string) {
     .from("orders")
     .update({ notes: notes.trim() || null })
     .eq("id", id);
+  if (error) throw error;
+}
+
+// Admins: cancel any order that hasn't been delivered. Its items go back in
+// stock. Same database function customers use; it checks who is asking.
+export async function adminCancelOrder(id: string) {
+  const { error } = await getSupabase().rpc("cancel_my_order", { p_order_id: id });
+  if (error) throw error;
+}
+
+// Admins: delete an order and its items for good. Items that are still in the
+// shop (not cancelled, shipped or delivered) go back in stock first.
+export async function adminDeleteOrder(id: string) {
+  const { error } = await getSupabase().rpc("admin_delete_order", { p_order_id: id });
   if (error) throw error;
 }
 

@@ -35,12 +35,12 @@ export const Route = createFileRoute("/admin")({
 
 function AdminLayout() {
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:flex lg:gap-8 lg:px-8">
+    <div className="admin-scene mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:flex lg:gap-8 lg:px-8">
       <aside className="lg:w-52 lg:shrink-0">
         <p className="hidden px-3 text-xs font-bold uppercase tracking-widest text-muted-foreground lg:block">
           Admin
         </p>
-        <nav className="no-scrollbar -mx-4 flex gap-1 overflow-x-auto px-4 pb-2 lg:mx-0 lg:mt-2 lg:flex-col lg:px-0">
+        <nav className="no-scrollbar -mx-4 flex gap-1 overflow-x-auto px-4 pb-2 lg:mx-0 lg:mt-2 lg:flex-col lg:rounded-2xl lg:p-2 lg:px-2 lg:glass-card">
           {NAV.map(({ to, label, icon: Icon, ...rest }) => (
             <Link
               key={to}

@@ -307,6 +307,7 @@ export type Database = {
         Returns: string;
       };
       cancel_my_order: { Args: { p_order_id: string }; Returns: undefined };
+      admin_delete_order: { Args: { p_order_id: string }; Returns: undefined };
       admin_dashboard_stats: { Args: Record<string, never>; Returns: DashboardStats };
       apply_discount: {
         Args: { p_price: number; p_discount_type: string; p_discount_value: number };

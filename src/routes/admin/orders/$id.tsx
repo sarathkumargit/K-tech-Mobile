@@ -1,9 +1,17 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { ArrowLeft } from "lucide-react";
-import { Field, PageHeader, Panel, btnPrimary, inputCls } from "@/components/admin/ui";
+import { ArrowLeft, Ban, Trash2 } from "lucide-react";
+import {
+  ConfirmButton,
+  Field,
+  PageHeader,
+  Panel,
+  btnDanger,
+  btnPrimary,
+  inputCls,
+} from "@/components/admin/ui";
 import { OrderStatusBadge } from "@/components/order/order-status-badge";
 import { ProductImage } from "@/components/product/product-card";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/states";
@@ -12,6 +20,8 @@ import { qk } from "@/lib/query-keys";
 import { readableError } from "@/lib/supabase";
 import { formatDate, formatPrice } from "@/lib/site-config";
 import {
+  adminCancelOrder,
+  adminDeleteOrder,
   adminGetOrder,
   formatOrderNumber,
   updateOrderNotes,
@@ -23,6 +33,7 @@ export const Route = createFileRoute("/admin/orders/$id")({ component: OrderDeta
 function OrderDetail() {
   const { id } = Route.useParams();
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const { statuses } = useOrderStatuses();
   const order = useQuery({ queryKey: qk.admin.order(id), queryFn: () => adminGetOrder(id) });
   const [status, setStatus] = useState("");
@@ -38,6 +49,7 @@ function OrderDetail() {
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: ["admin"] });
     void queryClient.invalidateQueries({ queryKey: ["products"] }); // cancelling restocks
+    void queryClient.invalidateQueries({ queryKey: ["orders"] }); // customers' own lists
   };
 
   const saveStatus = useMutation({
@@ -192,6 +204,52 @@ function OrderDetail() {
             >
               {saveStatus.isPending ? "Updating…" : "Update status"}
             </button>
+          </Panel>
+
+          <Panel title="Cancel or delete">
+            <div className="flex flex-col gap-2">
+              {o.status !== "cancelled" && o.status !== "delivered" && (
+                <ConfirmButton
+                  title={`Cancel order ${formatOrderNumber(o)}?`}
+                  description="The customer's items go back in stock. A cancelled order can't be reopened."
+                  confirmLabel="Cancel order"
+                  cancelLabel="Keep order"
+                  className={`${btnDanger} w-full`}
+                  onConfirm={async () => {
+                    try {
+                      await adminCancelOrder(o.id);
+                      toast.success("Order cancelled — stock returned");
+                      refresh();
+                    } catch (err) {
+                      toast.error(readableError(err, "Couldn't cancel the order."));
+                    }
+                  }}
+                >
+                  <Ban className="h-4 w-4" />
+                  Cancel order
+                </ConfirmButton>
+              )}
+              <ConfirmButton
+                title={`Delete order ${formatOrderNumber(o)}?`}
+                description="This removes the order and its items for good. If the items haven't left the shop yet, they go back in stock."
+                confirmLabel="Delete order"
+                cancelLabel="Keep order"
+                className={`${btnDanger} w-full`}
+                onConfirm={async () => {
+                  try {
+                    await adminDeleteOrder(o.id);
+                    toast.success(`Order ${formatOrderNumber(o)} deleted`);
+                    refresh();
+                    void navigate({ to: "/admin/orders" });
+                  } catch (err) {
+                    toast.error(readableError(err, "Couldn't delete the order."));
+                  }
+                }}
+              >
+                <Trash2 className="h-4 w-4" />
+                Delete order
+              </ConfirmButton>
+            </div>
           </Panel>
 
           <Panel title="Customer">

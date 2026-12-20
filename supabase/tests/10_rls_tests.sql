@@ -72,9 +72,9 @@ select test.fails($$select * from public.profiles$$, 'anon: cannot read profiles
 select test.fails($$select * from public.orders$$, 'anon: cannot read orders');
 select test.fails($$select public.add_to_cart(gen_random_uuid(), 1)$$, 'anon: cannot use a cart');
 select test.fails($$select public.place_order('{}'::jsonb)$$, 'anon: cannot place orders');
-insert into public.repair_requests (customer_name, phone_number, phone_brand, phone_model, issue)
-values ('Walk In', '03001234567', 'Samsung', 'S21', 'Cracked screen');
-select test.ok(true, 'anon: can submit a repair request');
+select test.fails($$insert into public.repair_requests (customer_name, phone_number, phone_brand, phone_model, issue)
+                    values ('Walk In', '03001234567', 'Samsung', 'S21', 'Cracked screen')$$,
+                  'anon: must sign in to submit a repair request');
 select test.fails($$select * from public.repair_requests$$, 'anon: cannot read repair requests');
 select test.fails($$insert into public.repair_requests (customer_name, phone_number, phone_brand, phone_model, issue, status)
                     values ('Sneaky', '0300', 'X', 'Y', 'z', 'completed')$$,
@@ -179,6 +179,9 @@ select test.fails($$select public.admin_dashboard_stats()$$, 'alice: cannot read
 select test.ok((select count(*) = 1 from public.profiles), 'alice: sees only her own profile');
 update public.profiles set full_name = 'Alice A.', phone = '03001112223' where id = auth.uid();
 select test.ok((select full_name = 'Alice A.' from public.profiles where id = auth.uid()), 'alice: can edit her name/phone');
+insert into public.repair_requests (customer_name, phone_number, phone_brand, phone_model, issue)
+values ('Alice', '03001234567', 'Samsung', 'S21', 'Cracked screen');
+select test.ok(true, 'alice: can submit a repair request (signed in)');
 select test.fails($$update public.profiles set email = 'x@y.z' where id = auth.uid()$$, 'alice: cannot overwrite her email column');
 select test.no_rows($$update public.profiles set full_name = 'Hacked' where id = '00000000-0000-0000-0000-0000000000b0'$$,
                     'alice: cannot edit bob''s profile');
@@ -269,7 +272,7 @@ select test.ok((select stock_quantity = 5 from public.products where slug = 'aur
 delete from public.cart_items;
 select public.add_to_cart('10000000-0000-0000-0000-00000000000c', 1);
 create temp table alice_order2 as
-select public.place_order('{"full_name":"Alice","phone":"0300","address_line1":"12 Main Road","city":"Lahore"}'::jsonb) as id;
+select public.place_order('{"full_name":"Alice","phone":"03001234567","address_line1":"12 Main Road","city":"Lahore"}'::jsonb) as id;
 grant select on alice_order2 to authenticated;
 reset role;
 
@@ -292,6 +295,70 @@ select test.no_rows($$delete from public.admin_users where user_id = auth.uid()$
 select test.ok((select count(*) = 1 from public.repair_requests), 'admin: can read repair requests');
 update public.site_settings set shipping_fee = 300;
 select test.ok(true, 'admin: can change shop settings');
+reset role;
+
+-- =========================================================================
+-- Cancelling and deleting orders (admin order pages)
+-- =========================================================================
+-- alice places two more orders of one cable each
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false);
+delete from public.cart_items;
+select public.add_to_cart('10000000-0000-0000-0000-00000000000c', 1);
+create temp table alice_order3 as select public.place_order('{"full_name":"Alice","phone":"03001234567","address_line1":"12 Main Road","city":"Lahore"}'::jsonb) as id;
+select public.add_to_cart('10000000-0000-0000-0000-00000000000c', 1);
+create temp table alice_order4 as select public.place_order('{"full_name":"Alice","phone":"03001234567","address_line1":"12 Main Road","city":"Lahore"}'::jsonb) as id;
+grant select on alice_order3, alice_order4 to authenticated;
+select test.fails($$select public.admin_delete_order((select id from alice_order3))$$,
+                  'alice: cannot delete orders');
+reset role;
+
+-- bob can't touch alice's orders
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000b0', false);
+select test.fails($$select public.cancel_my_order((select id from alice_order3))$$,
+                  'bob: cannot cancel someone else''s order');
+select test.fails($$select public.admin_delete_order((select id from alice_order3))$$,
+                  'bob: cannot delete orders');
+reset role;
+
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false);
+create temp table stock_a as
+  select stock_quantity as n from public.products where id = '10000000-0000-0000-0000-00000000000c';
+select public.cancel_my_order((select id from alice_order3));
+select test.ok((select status = 'cancelled' from public.orders where id = (select id from alice_order3)),
+               'admin: can cancel a customer''s order (the bug: this used to say "no permission")');
+select test.ok((select stock_quantity = (select n from stock_a) + 1 from public.products
+                where id = '10000000-0000-0000-0000-00000000000c'),
+               'admin: cancelling a customer''s order puts its item back in stock');
+select test.fails($$select public.cancel_my_order((select id from alice_order3))$$,
+                  'admin: cannot cancel the same order twice');
+update public.orders set status = 'delivered' where id = (select id from alice_order2);
+select test.fails($$select public.cancel_my_order((select id from alice_order2))$$,
+                  'admin: cannot cancel a delivered order');
+
+create temp table stock_b as
+  select stock_quantity as n from public.products where id = '10000000-0000-0000-0000-00000000000c';
+select public.admin_delete_order((select id from alice_order4));
+select test.ok(not exists (select 1 from public.orders where id = (select id from alice_order4)),
+               'admin: can delete a pending order');
+select test.ok(not exists (select 1 from public.order_items where order_id = (select id from alice_order4)),
+               'admin: deleting an order removes its items');
+select test.ok((select stock_quantity = (select n from stock_b) + 1 from public.products
+                where id = '10000000-0000-0000-0000-00000000000c'),
+               'admin: deleting a pending order returns its stock');
+
+create temp table stock_c as
+  select stock_quantity as n from public.products where id = '10000000-0000-0000-0000-00000000000c';
+select public.admin_delete_order((select id from alice_order3));
+select test.ok((select stock_quantity = (select n from stock_c) from public.products
+                where id = '10000000-0000-0000-0000-00000000000c'),
+               'admin: deleting an already-cancelled order doesn''t add stock twice');
+select test.ok(not exists (select 1 from public.orders where id = (select id from alice_order3)),
+               'admin: can delete a cancelled order');
+select test.fails($$select public.admin_delete_order((select id from alice_order3))$$,
+                  'admin: deleting an order that is already gone gives a clear error');
 reset role;
 
 -- ---------- report ----------

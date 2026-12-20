@@ -17,10 +17,10 @@ export const inputCls =
   "w-full rounded-xl border border-input bg-background px-3.5 py-2.5 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-accent focus:ring-2 focus:ring-accent/25 disabled:opacity-60";
 
 export const btnPrimary =
-  "inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-cozy-burnt disabled:cursor-not-allowed disabled:opacity-50";
+  "glass-primary inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-transform hover:scale-[1.03] disabled:cursor-not-allowed disabled:opacity-50";
 
 export const btnSecondary =
-  "inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50";
+  "glass inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-white/60 disabled:cursor-not-allowed disabled:opacity-50";
 
 export const btnDanger =
   "inline-flex items-center justify-center gap-2 rounded-xl border border-destructive/40 px-3 py-2 text-sm font-semibold text-destructive transition-colors hover:bg-destructive/10 disabled:cursor-not-allowed disabled:opacity-50";
@@ -55,7 +55,7 @@ export function Panel({
   className?: string;
 }) {
   return (
-    <section className={cn("rounded-2xl border border-border bg-card p-5", className)}>
+    <section className={cn("glass-card rounded-2xl p-5", className)}>
       {title && (
         <h2 className="mb-4 font-display text-lg tracking-tight text-foreground">{title}</h2>
       )}
@@ -170,6 +170,7 @@ export function ConfirmButton({
   title,
   description,
   confirmLabel = "Delete",
+  cancelLabel = "Cancel",
   className = btnDanger,
   children,
   disabled,
@@ -178,6 +179,8 @@ export function ConfirmButton({
   title: string;
   description?: string | undefined;
   confirmLabel?: string;
+  /** Text of the button that closes the dialog without doing anything. */
+  cancelLabel?: string;
   className?: string;
   children: ReactNode;
   disabled?: boolean;
@@ -201,7 +204,7 @@ export function ConfirmButton({
             {description && <AlertDialogDescription>{description}</AlertDialogDescription>}
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{cancelLabel}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-white hover:bg-destructive/90"
               onClick={async () => {
@@ -234,7 +237,7 @@ export function StatTile({
   tone?: "warn";
 }) {
   return (
-    <div className="rounded-2xl border border-border bg-card p-4">
+    <div className="glass-card rounded-2xl p-4">
       <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{label}</p>
       <p className="mt-1.5 font-display text-3xl tabular-nums text-foreground">{value}</p>
       {sub && (
