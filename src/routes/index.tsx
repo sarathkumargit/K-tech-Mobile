@@ -1,29 +1,21 @@
-import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery, keepPreviousData } from "@tanstack/react-query";
-import {
-  ArrowRight,
-  SlidersHorizontal,
-  Truck,
-  ShieldCheck,
-  RotateCcw,
-  Wrench,
-  Flame,
-  Tag,
-  LayoutGrid,
-} from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { ArrowRight, Truck, ShieldCheck, RotateCcw, Wrench, Flame, LayoutGrid } from "lucide-react";
 import { ProductCard, ProductGridSkeleton, ProductImage } from "@/components/product/product-card";
-import { ProductPrice, discountPercent } from "@/components/product/product-price";
+import { ProductPrice } from "@/components/product/product-price";
+import { discountPercent } from "@/lib/pricing";
 import { CountdownTimer } from "@/components/product/countdown-timer";
 import { EmptyState, ErrorState } from "@/components/common/states";
 import { useRepair } from "@/components/repair/repair-context";
 import { useSiteSettings } from "@/hooks/use-site-settings";
 import { StoreSchema } from "@/components/seo/store-schema";
+import { CategoryGrid, MobileSearch } from "@/components/home/mobile-home";
+import { ProductShelves, ProductShelvesSkeleton } from "@/components/home/product-shelves";
+import { OFFERS_ICON, categoryIconSrc } from "@/lib/category-icons";
 import { HERO_IMAGE } from "@/lib/hero-image";
 import { PAGES, SITE_ALT_NAMES, SITE_NAME, SITE_URL, absoluteUrl, jsonLd, seo } from "@/lib/seo";
 import { qk } from "@/lib/query-keys";
 import { getCategories } from "@/services/categoryService";
-import { cn } from "@/lib/utils";
 import {
   getFeaturedProducts,
   getOfferProducts,
@@ -33,6 +25,16 @@ import {
 } from "@/services/productService";
 
 // Hero picture: see src/lib/hero-image.ts for how to replace it with your own.
+
+const TRUST = [
+  { icon: Truck, title: "Fast Delivery", desc: "Across the city" },
+  { icon: ShieldCheck, title: "Genuine Warranty", desc: "On all devices" },
+  { icon: RotateCcw, title: "7-Day Returns", desc: "Hassle-free" },
+  { icon: Wrench, title: "Expert Repairs", desc: "Same-day service" },
+];
+
+// Phone home rows: newest products, grouped by category on the page.
+const MOBILE_FILTERS = { sort: "newest" as ProductSort };
 
 export const Route = createFileRoute("/")({
   head: () => {
@@ -67,80 +69,26 @@ export const Route = createFileRoute("/")({
 function Index() {
   const { open: openRepair } = useRepair();
   const { settings } = useSiteSettings();
-  const [mobileCategory, setMobileCategory] = useState<string | undefined>(undefined);
-  const [mobileSort, setMobileSort] = useState<ProductSort>("newest");
 
   const categories = useQuery({ queryKey: qk.categories, queryFn: getCategories });
   const featured = useQuery({ queryKey: qk.featured, queryFn: () => getFeaturedProducts(8) });
   const offers = useQuery({ queryKey: qk.offers, queryFn: () => getOfferProducts(12) });
-  const mobileFilters = useMemo(
-    () => ({
-      ...(mobileCategory === "offers"
-        ? { offersOnly: true as const }
-        : mobileCategory
-          ? { categorySlug: mobileCategory }
-          : {}),
-      sort: mobileSort,
-    }),
-    [mobileCategory, mobileSort],
-  );
   const mobileProducts = useQuery({
-    queryKey: qk.products(mobileFilters),
-    queryFn: () => getProducts(mobileFilters),
-    placeholderData: keepPreviousData,
+    queryKey: qk.products(MOBILE_FILTERS),
+    queryFn: () => getProducts(MOBILE_FILTERS),
   });
 
   return (
     <div>
       <StoreSchema />
-      {/* Hero — MOBILE: glass badge, headline and buttons, then the products */}
-      <section className="flex min-h-[calc(100svh-10rem)] flex-col overflow-hidden sm:hidden">
-        <div className="px-5 pt-5 text-center">
-          <span className="glass inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-wide text-primary">
-            <Flame className="h-3.5 w-3.5 text-[#ff6a2b]" />
-            {offers.data && offers.data.length > 0
-              ? `${offers.data.length} offer${offers.data.length === 1 ? "" : "s"} live now`
-              : "Phones · Accessories · Repairs"}
-          </span>
-          <h1 className="mt-4 font-display text-[2.6rem] leading-[1.03] font-extrabold tracking-[-0.03em] text-foreground">
-            Your Trusted
-            <br />
-            <span className="text-primary">Mobile Phone</span>
-            <br />
-            Shop
-          </h1>
-          <p className="mt-3 text-[15px] leading-snug text-foreground/75">
-            K-Tech brings you brand new &amp; used phones, accessories, and expert repairs — all
-            under one roof.
-          </p>
-          <div className="mt-6 flex flex-col gap-3">
-            <Link
-              to="/shop"
-              className="glass-primary flex items-center justify-center gap-2 rounded-full py-4 text-base font-bold active:scale-[0.98]"
-            >
-              Visit Shop
-              <ArrowRight className="h-5 w-5" />
-            </Link>
-            <button
-              onClick={openRepair}
-              className="glass flex items-center justify-center gap-2 rounded-full py-3.5 text-[15px] font-semibold text-foreground active:scale-[0.98]"
-            >
-              <Wrench className="h-4 w-4" />
-              Book a Repair
-            </button>
-          </div>
-        </div>
-        <img
-          src={HERO_IMAGE}
-          alt="Phones, earbuds, a smartwatch and chargers on a display stand"
-          className="mt-2 min-h-[240px] w-full flex-1 object-cover"
-          style={{
-            objectPosition: "66% 60%",
-            maskImage:
-              "linear-gradient(to bottom, transparent 0%, #000 22%, #000 80%, transparent 100%)",
-            WebkitMaskImage:
-              "linear-gradient(to bottom, transparent 0%, #000 22%, #000 80%, transparent 100%)",
-          }}
+      {/* Home — MOBILE: search bar and category icons, marketplace style */}
+      <section className="px-4 pt-4 pb-3 sm:hidden">
+        <h1 className="sr-only">K-Tech — mobile phones, accessories, tea and more in Sri Lanka</h1>
+        <MobileSearch />
+        <CategoryGrid
+          categories={categories.data}
+          loading={categories.isLoading}
+          className="mt-5"
         />
       </section>
 
@@ -153,7 +101,9 @@ function Index() {
           backgroundPosition: "center top",
         }}
       >
-        <div className="absolute inset-0 bg-gradient-to-r from-[#eef4ff] from-25% via-[#eef4ff]/40 via-50% to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#eef4ff] from-25% via-[#eef4ff]/40 via-50% to-transparent dark:from-black dark:via-black/70" />
+        {/* dims the bright product photo a little in dark mode */}
+        <div className="absolute inset-0 hidden bg-black/35 dark:block" />
         <div className="relative mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-24">
           <div className="max-w-lg">
             <span className="glass inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-bold uppercase tracking-wide text-primary">
@@ -183,7 +133,7 @@ function Index() {
               </Link>
               <button
                 onClick={openRepair}
-                className="glass inline-flex items-center gap-2 rounded-full px-7 py-3.5 font-semibold text-foreground transition-colors hover:bg-white/75"
+                className="glass inline-flex items-center gap-2 rounded-full px-7 py-3.5 font-semibold text-foreground transition-colors hover:bg-white/75 dark:hover:bg-white/10"
               >
                 <Wrench className="h-4 w-4" />
                 Book a Repair
@@ -193,15 +143,32 @@ function Index() {
         </div>
       </section>
 
-      {/* Trust bar */}
+      {/* Trust bar: one moving line on phones and tablets, four columns on desktop */}
       <section className="border-b border-border bg-card">
-        <div className="mx-auto grid max-w-7xl grid-cols-2 gap-4 px-4 py-6 sm:px-6 lg:grid-cols-4 lg:px-8">
-          {[
-            { icon: Truck, title: "Fast Delivery", desc: "Across the city" },
-            { icon: ShieldCheck, title: "Genuine Warranty", desc: "On all devices" },
-            { icon: RotateCcw, title: "7-Day Returns", desc: "Hassle-free" },
-            { icon: Wrench, title: "Expert Repairs", desc: "Same-day service" },
-          ].map(({ icon: Icon, title, desc }) => (
+        <div
+          className="ks-marquee overflow-hidden py-3.5 lg:hidden"
+          aria-label="Why shop at K-Tech"
+        >
+          <ul className="ks-marquee-track flex w-max gap-8 pr-8">
+            {[...TRUST, ...TRUST].map(({ icon: Icon, title, desc }, i) => (
+              <li
+                key={i}
+                aria-hidden={i >= TRUST.length ? true : undefined}
+                className="flex shrink-0 items-center gap-2.5"
+              >
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary">
+                  <Icon className="h-[18px] w-[18px]" />
+                </span>
+                <span className="whitespace-nowrap text-sm">
+                  <span className="font-display text-foreground">{title}</span>
+                  <span className="text-muted-foreground"> · {desc}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="mx-auto hidden max-w-7xl grid-cols-4 gap-4 px-8 py-6 lg:grid">
+          {TRUST.map(({ icon: Icon, title, desc }) => (
             <div key={title} className="flex items-center gap-3">
               <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary">
                 <Icon className="h-5 w-5" />
@@ -215,81 +182,24 @@ function Index() {
         </div>
       </section>
 
-      {/* Mobile shop: full product listing with category chips + sort — mobile only */}
-      <section className="sm:hidden px-4 pt-6 pb-4">
-        {/* Category chips */}
-        <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-2">
-          <MobileChip
-            active={!mobileCategory}
-            label="All"
-            onClick={() => setMobileCategory(undefined)}
+      {/* Mobile shop: one swipeable row per category, "See all" opens the shop — mobile only */}
+      <section className="px-4 pt-6 pb-4 sm:hidden">
+        {mobileProducts.isLoading ? (
+          <ProductShelvesSkeleton />
+        ) : mobileProducts.error ? (
+          <ErrorState
+            error={mobileProducts.error}
+            title="Unable to load products"
+            onRetry={() => mobileProducts.refetch()}
           />
-          <MobileChip
-            active={mobileCategory === "offers"}
-            label="Offers"
-            onClick={() => setMobileCategory("offers")}
+        ) : mobileProducts.data && mobileProducts.data.length > 0 ? (
+          <ProductShelves products={mobileProducts.data} categories={categories.data} />
+        ) : (
+          <EmptyState
+            title="No products available yet"
+            description="Products added in the admin panel will show up here."
           />
-          {categories.data?.map((cat) => (
-            <MobileChip
-              key={cat.id}
-              active={mobileCategory === cat.slug}
-              label={cat.name}
-              onClick={() => setMobileCategory(cat.slug)}
-            />
-          ))}
-        </div>
-        {/* Sort */}
-        <div className="mt-3 flex items-center justify-between">
-          <div className="flex items-center gap-1.5 text-muted-foreground">
-            <SlidersHorizontal className="h-4 w-4" />
-            <span className="text-xs font-medium uppercase tracking-wide">Sort</span>
-          </div>
-          <div className="flex gap-2">
-            {[
-              { key: "newest", label: "Newest" },
-              { key: "price_asc", label: "Low" },
-              { key: "price_desc", label: "High" },
-            ].map(({ key, label }) => (
-              <button
-                key={key}
-                onClick={() => setMobileSort(key as ProductSort)}
-                className={cn(
-                  "rounded-full px-3 py-1.5 text-xs font-medium transition-colors",
-                  mobileSort === key
-                    ? "bg-secondary text-secondary-foreground"
-                    : "text-muted-foreground",
-                )}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-        {/* Product grid */}
-        <div
-          className={cn(
-            "mt-5 transition-opacity",
-            mobileProducts.isPlaceholderData && "opacity-60",
-          )}
-        >
-          {mobileProducts.isLoading ? (
-            <ProductGridSkeleton />
-          ) : mobileProducts.error ? (
-            <ErrorState
-              error={mobileProducts.error}
-              title="Unable to load products"
-              onRetry={() => mobileProducts.refetch()}
-            />
-          ) : mobileProducts.data && mobileProducts.data.length > 0 ? (
-            <div className="grid grid-cols-2 gap-3">
-              {mobileProducts.data.map((product) => (
-                <ProductCard key={product.id} product={product} />
-              ))}
-            </div>
-          ) : (
-            <EmptyState title="No products found" description="Try a different category." />
-          )}
-        </div>
+        )}
       </section>
 
       {/* Categories — desktop only */}
@@ -314,7 +224,7 @@ function Index() {
                 to="Offers"
                 label="Offers"
                 desc="Limited-time deals"
-                icon={<Tag className="h-7 w-7" />}
+                image={OFFERS_ICON}
               />
               {categories.data.map((cat) => (
                 <CategoryTile
@@ -322,7 +232,7 @@ function Index() {
                   to={cat.slug}
                   label={cat.name}
                   desc={cat.description}
-                  image={cat.image_url}
+                  image={categoryIconSrc(cat)}
                 />
               ))}
             </div>
@@ -439,30 +349,6 @@ function Index() {
   );
 }
 
-function MobileChip({
-  active,
-  label,
-  onClick,
-}: {
-  active: boolean;
-  label: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      className={cn(
-        "shrink-0 rounded-full px-4 py-2 text-sm font-medium transition-colors",
-        active
-          ? "bg-primary text-primary-foreground"
-          : "border border-border bg-card text-muted-foreground",
-      )}
-    >
-      {label}
-    </button>
-  );
-}
-
 function SectionHeader({
   title,
   subtitle,
@@ -510,7 +396,7 @@ function CategoryTile({
       className="group flex flex-col items-center justify-center rounded-2xl border border-border bg-card p-5 text-center transition-all hover:-translate-y-1 hover:border-accent hover:shadow-md"
     >
       {image ? (
-        <img src={image} alt="" className="h-10 w-10 rounded-lg object-cover" />
+        <img src={image} alt="" className="h-12 w-12 rounded-lg object-contain" />
       ) : (
         <span className="text-primary">{icon ?? <LayoutGrid className="h-7 w-7" />}</span>
       )}

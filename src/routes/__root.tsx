@@ -22,6 +22,7 @@ import { MobileNav, WhatsAppFab } from "@/components/layout/mobile-nav";
 import { supabaseOrigin } from "../lib/supabase";
 import { HERO_IMAGE, heroOrigin } from "../lib/hero-image";
 import { DEFAULT_SHARE_IMAGE, SITE_NAME, absoluteUrl } from "@/lib/seo";
+import { THEME_INIT_SCRIPT } from "@/lib/theme";
 
 function NotFoundComponent() {
   return (
@@ -145,6 +146,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         crossOrigin: "anonymous",
       },
     ],
+    // Light/dark mode is decided before the page draws (no white flash).
+    scripts: [{ children: THEME_INIT_SCRIPT }],
   }),
   shellComponent: RootShell,
   component: RootComponent,
@@ -154,7 +157,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    // suppressHydrationWarning: the theme script may add class="dark" first.
+    <html lang="en" suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>

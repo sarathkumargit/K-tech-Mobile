@@ -1,14 +1,26 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { ShoppingBag, Menu, User, LogOut, Search, Wrench, LayoutDashboard } from "lucide-react";
+import {
+  ShoppingBag,
+  Menu,
+  User,
+  LogOut,
+  Search,
+  Wrench,
+  LayoutDashboard,
+  Moon,
+  Sun,
+} from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { useCart } from "@/hooks/use-cart";
-import { displayName, useAuth } from "@/lib/auth-context";
+import { useAuth } from "@/lib/auth-context";
+import { displayName } from "@/lib/display-name";
 import { useRepair } from "@/components/repair/repair-context";
 import { cn } from "@/lib/utils";
 import { useSiteSettings } from "@/hooks/use-site-settings";
 import { whatsappLink } from "@/lib/site-config";
+import { useTheme } from "@/lib/theme";
 import LOGO from "@/assets/logo.jpg";
 
 const navLinks = [
@@ -29,6 +41,7 @@ export function Header() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
   const { settings } = useSiteSettings();
+  const { theme, toggle: toggleTheme } = useTheme();
   const whatsapp = whatsappLink(
     settings?.whatsapp_number,
     `Hi ${settings?.shop_name ?? "K-Tech"}, I have a question.`,
@@ -51,7 +64,7 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-50 px-3 pt-2 sm:px-4 lg:px-6">
-      <div className="glass mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 rounded-[28px] pr-2.5 pl-3 sm:pr-3 sm:pl-4">
+      <div className="glass glass-bar mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 rounded-[28px] pr-2.5 pl-3 sm:pr-3 sm:pl-4">
         <Link to="/" className="flex shrink-0 items-center gap-2">
           <img src={LOGO} alt="K-Tech" className="h-10 w-10 rounded-full object-cover shadow-sm" />
           <span className="font-display text-2xl font-extrabold tracking-tight text-foreground">
@@ -66,7 +79,7 @@ export function Header() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search phones, brands, accessories…"
-            className="w-full rounded-full border border-white/80 bg-white/55 py-2 pl-9 pr-4 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-cozy-orange focus:bg-white/80"
+            className="w-full rounded-full border border-white/80 bg-white/55 py-2 pl-9 pr-4 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-cozy-orange focus:bg-white/80 dark:border-white/15 dark:bg-white/10 dark:focus:bg-white/15"
           />
         </form>
 
@@ -117,6 +130,16 @@ export function Header() {
             aria-label="Search"
           >
             <Search className="h-5 w-5" />
+          </button>
+
+          {/* Light / dark mode */}
+          <button
+            onClick={toggleTheme}
+            className="glass flex h-11 w-11 items-center justify-center rounded-full text-foreground transition-transform active:scale-95 md:h-9 md:w-9"
+            aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+            title={theme === "dark" ? "Light mode" : "Dark mode"}
+          >
+            {theme === "dark" ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
           </button>
 
           {user ? (
@@ -191,7 +214,7 @@ export function Header() {
       {searchOpen && (
         <form
           onSubmit={submitSearch}
-          className="glass mx-auto mt-2 max-w-7xl rounded-3xl px-4 py-3 md:hidden"
+          className="glass glass-solid mx-auto mt-2 max-w-7xl rounded-3xl px-4 py-3 md:hidden"
         >
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -200,7 +223,7 @@ export function Header() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search phones, brands, accessories…"
-              className="w-full rounded-full border border-white/80 bg-white/60 py-2.5 pl-9 pr-4 text-sm text-foreground outline-none focus:border-cozy-orange"
+              className="w-full rounded-full border border-white/80 bg-white/60 py-2.5 pl-9 pr-4 text-sm text-foreground outline-none focus:border-cozy-orange dark:border-white/15 dark:bg-white/10"
             />
           </div>
         </form>
@@ -208,13 +231,13 @@ export function Header() {
 
       {/* Mobile nav */}
       {open && (
-        <nav className="glass mx-auto mt-2 max-w-7xl rounded-3xl px-5 py-3 lg:hidden">
+        <nav className="glass glass-solid mx-auto mt-2 max-w-7xl rounded-3xl px-5 py-3 lg:hidden">
           {navLinks.map((link) => (
             <Link
               key={link.to}
               to={link.to}
               onClick={() => setOpen(false)}
-              className="block py-2.5 text-sm font-semibold text-muted-foreground hover:text-foreground"
+              className="block py-2.5 text-sm font-semibold text-foreground/85 hover:text-foreground"
             >
               {link.label}
             </Link>
@@ -229,7 +252,7 @@ export function Header() {
             <Wrench className="h-4 w-4" />
             Phone Repair
           </button>
-          <div className="mt-2 border-t border-white/70 pt-2">
+          <div className="mt-2 border-t border-white/70 pt-2 dark:border-white/10">
             {user ? (
               <>
                 {isAdmin && (
@@ -244,7 +267,7 @@ export function Header() {
                 <Link
                   to="/account"
                   onClick={() => setOpen(false)}
-                  className="block py-2.5 text-sm font-semibold text-muted-foreground hover:text-foreground"
+                  className="block py-2.5 text-sm font-semibold text-foreground/85 hover:text-foreground"
                 >
                   My Account
                 </Link>
@@ -253,7 +276,7 @@ export function Header() {
                     setOpen(false);
                     void handleSignOut();
                   }}
-                  className="block py-2.5 text-sm font-semibold text-muted-foreground hover:text-foreground"
+                  className="block py-2.5 text-sm font-semibold text-foreground/85 hover:text-foreground"
                 >
                   Sign Out
                 </button>
@@ -262,7 +285,7 @@ export function Header() {
               <Link
                 to="/login"
                 onClick={() => setOpen(false)}
-                className="block py-2.5 text-sm font-semibold text-muted-foreground hover:text-foreground"
+                className="block py-2.5 text-sm font-semibold text-foreground/85 hover:text-foreground"
               >
                 Sign In
               </Link>

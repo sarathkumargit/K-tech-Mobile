@@ -15,7 +15,8 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { ProductCard, ProductImage } from "@/components/product/product-card";
-import { ProductPrice, discountPercent, wasPrice } from "@/components/product/product-price";
+import { ProductPrice } from "@/components/product/product-price";
+import { discountPercent, wasPrice } from "@/lib/pricing";
 import { CountdownTimer } from "@/components/product/countdown-timer";
 import { ErrorState, LoadingState } from "@/components/common/states";
 import { useRepair } from "@/components/repair/repair-context";

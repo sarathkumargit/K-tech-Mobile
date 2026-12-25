@@ -4,7 +4,7 @@ import { z } from "zod";
 import { toast } from "sonner";
 import { GoogleSignIn } from "@/components/auth/google-button";
 import { NotConnectedState } from "@/components/common/states";
-import { safeRedirect } from "@/components/auth/require-auth";
+import { safeRedirect } from "@/lib/utils";
 import { useAuth } from "@/lib/auth-context";
 import { readableError } from "@/lib/supabase";
 import { signUpWithEmail } from "@/services/authService";

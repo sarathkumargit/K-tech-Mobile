@@ -64,6 +64,9 @@ export function readableError(error: unknown, fallback = "Something went wrong."
   if (!error) return fallback;
   if (typeof error === "string") return error;
   const e = error as { message?: string; code?: string; details?: string };
+  if (e.message && /banned/i.test(e.message)) {
+    return "This account has been blocked. Please contact K-Tech.";
+  }
   if (e.code === "42501" && !e.message?.startsWith("Please")) {
     return "You don't have permission to do that.";
   }

@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Check, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
 import {
   ConfirmButton,
   Field,
@@ -18,6 +18,8 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/common/states
 import { qk } from "@/lib/query-keys";
 import { readableError } from "@/lib/supabase";
 import { slugify } from "@/lib/site-config";
+import { cn } from "@/lib/utils";
+import { CATEGORY_ICONS, STARTER_CATEGORIES, categoryIconSrc } from "@/lib/category-icons";
 import {
   adminListCategories,
   createCategory,
@@ -51,6 +53,34 @@ function CategoriesPage() {
     onError: (err) => toast.error(readableError(err)),
   });
 
+  // Adds the shop's usual categories that don't exist yet (matched by slug).
+  const missingStarters = STARTER_CATEGORIES.filter(
+    (s) => !categories.data?.some((c) => c.slug === s.slug),
+  );
+  const addStarters = useMutation({
+    mutationFn: async () => {
+      const start = (categories.data?.reduce((max, c) => Math.max(max, c.sort_order), 0) ?? 0) + 10;
+      for (const [i, c] of missingStarters.entries()) {
+        await createCategory({
+          name: c.name,
+          slug: c.slug,
+          image_url: c.icon,
+          sort_order: start + i * 10,
+          is_active: true,
+        });
+      }
+      return missingStarters.length;
+    },
+    onSuccess: (n) => {
+      toast.success(`Added ${n} categor${n === 1 ? "y" : "ies"}`);
+      refresh();
+    },
+    onError: (err) => {
+      toast.error(readableError(err));
+      refresh();
+    },
+  });
+
   const toggle = useMutation({
     mutationFn: (c: Category) => updateCategory(c.id, { is_active: !c.is_active }),
     onSuccess: refresh,
@@ -61,13 +91,28 @@ function CategoriesPage() {
     <div className="space-y-5">
       <PageHeader
         title="Categories"
-        description="Group products in the shop. Hidden categories disappear from the shop menus."
+        description="Group products in the shop. Each category's icon shows on the phone home screen. Hidden categories disappear from the shop menus."
         actions={
-          editing !== "new" && (
-            <button onClick={() => setEditing("new")} className={btnPrimary}>
-              <Plus className="h-4 w-4" /> Add category
-            </button>
-          )
+          <div className="flex flex-wrap gap-2">
+            {categories.data && missingStarters.length > 0 && (
+              <button
+                onClick={() => addStarters.mutate()}
+                disabled={addStarters.isPending}
+                className={btnSecondary}
+                title={missingStarters.map((c) => c.name).join(", ")}
+              >
+                <Sparkles className="h-4 w-4" />
+                {addStarters.isPending
+                  ? "Adding…"
+                  : `Add starter categories (${missingStarters.length})`}
+              </button>
+            )}
+            {editing !== "new" && (
+              <button onClick={() => setEditing("new")} className={btnPrimary}>
+                <Plus className="h-4 w-4" /> Add category
+              </button>
+            )}
+          </div>
         }
       />
 
@@ -103,6 +148,13 @@ function CategoriesPage() {
               </li>
             ) : (
               <li key={c.id} className="flex flex-wrap items-center gap-3 p-3 sm:flex-nowrap">
+                <img
+                  src={categoryIconSrc(c)}
+                  alt=""
+                  width={40}
+                  height={40}
+                  className="h-10 w-10 shrink-0 rounded-xl object-contain"
+                />
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold text-foreground">
                     {c.name} {!c.is_active && <Pill>Hidden</Pill>}
@@ -220,10 +272,38 @@ function CategoryForm({
           className={inputCls}
         />
       </Field>
-      <Field label="Image URL (optional)">
+      <Field
+        label="Icon"
+        hint="Shown on the phone home screen and in the shop. Leave on Automatic to pick one from the name."
+        className="sm:col-span-2"
+      >
+        <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
+          <IconChoice
+            selected={!imageUrl}
+            onClick={() => setImageUrl("")}
+            label="Automatic"
+            src={categoryIconSrc({ name, slug, image_url: null })}
+          />
+          {CATEGORY_ICONS.map((icon) => (
+            <IconChoice
+              key={icon.key}
+              selected={imageUrl === icon.src}
+              onClick={() => setImageUrl(icon.src)}
+              label={icon.label}
+              src={icon.src}
+            />
+          ))}
+        </div>
+      </Field>
+      <Field
+        label="Or your own image (optional)"
+        hint="Paste an image link to use instead of an icon."
+      >
         <input
-          type="url"
-          value={imageUrl}
+          type="text"
+          inputMode="url"
+          placeholder="https://…"
+          value={CATEGORY_ICONS.some((i) => i.src === imageUrl) ? "" : imageUrl}
           onChange={(e) => setImageUrl(e.target.value)}
           className={inputCls}
         />
@@ -248,5 +328,38 @@ function CategoryForm({
         </div>
       </div>
     </form>
+  );
+}
+
+function IconChoice({
+  selected,
+  onClick,
+  label,
+  src,
+}: {
+  selected: boolean;
+  onClick: () => void;
+  label: string;
+  src: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={selected}
+      title={label}
+      className={cn(
+        "relative flex flex-col items-center gap-1 rounded-xl border p-2 text-[11px] leading-tight transition-colors",
+        selected
+          ? "border-primary bg-primary/10 text-foreground"
+          : "border-border text-muted-foreground hover:bg-accent hover:text-foreground",
+      )}
+    >
+      {selected && (
+        <Check className="absolute right-1 top-1 h-3.5 w-3.5 text-primary" aria-hidden="true" />
+      )}
+      <img src={src} alt="" width={36} height={36} className="h-9 w-9 object-contain" />
+      <span className="line-clamp-2 text-center">{label}</span>
+    </button>
   );
 }

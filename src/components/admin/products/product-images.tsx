@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ArrowLeft, ArrowRight, Camera, ImagePlus, Loader2, Trash2 } from "lucide-react";
-import { CameraCapture, cameraSupported } from "@/components/admin/products/camera-capture";
+import { CameraCapture } from "@/components/admin/products/camera-capture";
+import { cameraSupported } from "@/lib/camera";
 import { Panel, btnSecondary } from "@/components/admin/ui";
 import { readableError } from "@/lib/supabase";
 import {

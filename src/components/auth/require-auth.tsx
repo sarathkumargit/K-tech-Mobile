@@ -47,8 +47,3 @@ export function RequireAdmin({ children }: { children: ReactNode }) {
     </RequireAuth>
   );
 }
-
-// Only allow redirects to paths inside this site.
-export function safeRedirect(target: string | undefined, fallback = "/account"): string {
-  return target && target.startsWith("/") && !target.startsWith("//") ? target : fallback;
-}

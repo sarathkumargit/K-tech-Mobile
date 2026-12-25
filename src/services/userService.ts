@@ -68,3 +68,18 @@ export async function setUserAdmin(userId: string, makeAdmin: boolean) {
     }
   }
 }
+
+// Blocked users can't sign in, and are signed out (admins can't be blocked).
+export async function adminSetUserBlocked(userId: string, blocked: boolean) {
+  const { error } = await getSupabase().rpc("admin_set_user_blocked", {
+    p_user_id: userId,
+    p_blocked: blocked,
+  });
+  if (error) throw error;
+}
+
+// Deletes the account for good. Their past orders stay, without the account.
+export async function adminDeleteUser(userId: string) {
+  const { error } = await getSupabase().rpc("admin_delete_user", { p_user_id: userId });
+  if (error) throw error;
+}

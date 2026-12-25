@@ -65,7 +65,8 @@ function UsersPage() {
                 )}
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold text-foreground">
-                    {u.full_name || "No name"} {u.is_admin && <Pill tone="info">Admin</Pill>}
+                    {u.full_name || "No name"} {u.is_admin && <Pill tone="info">Admin</Pill>}{" "}
+                    {u.is_blocked && <Pill tone="warn">Blocked</Pill>}
                   </p>
                   <p className="truncate text-xs text-muted-foreground">
                     {u.email}

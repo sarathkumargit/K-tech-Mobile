@@ -61,7 +61,7 @@ export function MobileNav() {
       aria-label="Main"
       className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 md:hidden"
     >
-      <ul className="glass grid h-16 grid-cols-5 rounded-[28px] px-1">
+      <ul className="glass glass-bar grid h-16 grid-cols-5 rounded-[28px] px-1">
         {tabs.map(({ to, hash: tabHash, label, icon: Icon, match }) => {
           const active = match(pathname, hash);
           return (
@@ -72,7 +72,7 @@ export function MobileNav() {
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "flex h-full flex-col items-center justify-center gap-0.5 pt-1 text-[11px] font-semibold transition-colors",
-                  active ? "text-primary" : "text-muted-foreground hover:text-foreground",
+                  active ? "text-primary" : "text-foreground/75 hover:text-foreground",
                 )}
               >
                 <span className="relative">

@@ -24,6 +24,8 @@ export type ProfileRow = {
   email: string | null;
   avatar_url: string | null;
   phone: string | null;
+  /** Set by admins (Admin → Users). Missing until the December 2026 SQL update is run. */
+  is_blocked?: boolean;
 } & Timestamps;
 
 export type AdminUserRow = { id: string; user_id: string; created_at: string };
@@ -308,6 +310,11 @@ export type Database = {
       };
       cancel_my_order: { Args: { p_order_id: string }; Returns: undefined };
       admin_delete_order: { Args: { p_order_id: string }; Returns: undefined };
+      admin_set_user_blocked: {
+        Args: { p_user_id: string; p_blocked: boolean };
+        Returns: undefined;
+      };
+      admin_delete_user: { Args: { p_user_id: string }; Returns: undefined };
       admin_dashboard_stats: { Args: Record<string, never>; Returns: DashboardStats };
       apply_discount: {
         Args: { p_price: number; p_discount_type: string; p_discount_value: number };

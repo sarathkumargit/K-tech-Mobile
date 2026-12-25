@@ -32,7 +32,11 @@ export default tseslint.config(
           ],
         },
       ],
-      "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
+      "react-refresh/only-export-components": [
+        "warn",
+        // Context hooks live next to their provider; buttonVariants is shadcn's.
+        { allowConstantExport: true, allowExportNames: ["useAuth", "useRepair", "buttonVariants"] },
+      ],
       "@typescript-eslint/no-unused-vars": "off",
     },
   },

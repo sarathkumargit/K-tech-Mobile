@@ -3,6 +3,8 @@ import { Camera, Check, Loader2, RefreshCw, X } from "lucide-react";
 import { toast } from "sonner";
 import { btnPrimary, btnSecondary } from "@/components/admin/ui";
 
+type Phase = "starting" | "live" | "review";
+
 /**
  * Opens the device camera inside the page and hands back a JPEG.
  *
@@ -12,16 +14,6 @@ import { btnPrimary, btnSecondary } from "@/components/admin/ui";
  * Mac or a PC, and it works on phones too — so it is the main path here, with
  * the capture input kept only for browsers that have no getUserMedia at all.
  */
-export function cameraSupported(): boolean {
-  return (
-    typeof navigator !== "undefined" &&
-    typeof navigator.mediaDevices?.getUserMedia === "function" &&
-    window.isSecureContext
-  );
-}
-
-type Phase = "starting" | "live" | "review";
-
 export function CameraCapture({
   onCapture,
   disabled,

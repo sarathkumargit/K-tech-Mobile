@@ -4,7 +4,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { z } from "zod";
 import { LoadingState } from "@/components/common/states";
-import { safeRedirect } from "@/components/auth/require-auth";
+import { safeRedirect } from "@/lib/utils";
 import { useAuth } from "@/lib/auth-context";
 import { getSupabase } from "@/lib/supabase";
 import { NOINDEX } from "@/lib/seo";

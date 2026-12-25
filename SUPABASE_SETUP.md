@@ -37,6 +37,7 @@ shows "The store isn't connected yet".
    demo tables. Skip it for a new project.)
 3. Paste the whole of `supabase/schema.sql` and click **Run**.
    You should see _Success. No rows returned_.
+4. Paste `supabase/lend_ledger.sql` and click **Run** (adds the admin Lend book).
 
 The script is safe to run again later. If you run the new script on a project
 that still has the old demo tables, it stops with a message telling you to run
