@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useSyncExternalStore } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Truck, ShieldCheck, RotateCcw, Wrench, Flame, LayoutGrid } from "lucide-react";
 import { ProductCard, ProductGridSkeleton, ProductImage } from "@/components/product/product-card";
@@ -36,6 +37,23 @@ const TRUST = [
 // Phone home rows: newest products, grouped by category on the page.
 const MOBILE_FILTERS = { sort: "newest" as ProductSort };
 
+// Phones and computers see different home pages (category rows vs. featured
+// grid). Only the one on screen loads its products, so a phone doesn't
+// download the desktop grid and a computer doesn't download every product.
+const DESKTOP_QUERY = "(min-width: 640px)";
+function subscribeDesktop(onChange: () => void) {
+  const mq = window.matchMedia(DESKTOP_QUERY);
+  mq.addEventListener("change", onChange);
+  return () => mq.removeEventListener("change", onChange);
+}
+function useIsDesktop() {
+  return useSyncExternalStore(
+    subscribeDesktop,
+    () => window.matchMedia(DESKTOP_QUERY).matches,
+    () => false,
+  );
+}
+
 export const Route = createFileRoute("/")({
   head: () => {
     const page = seo({ ...PAGES["/"], path: "/" });
@@ -71,11 +89,17 @@ function Index() {
   const { settings } = useSiteSettings();
 
   const categories = useQuery({ queryKey: qk.categories, queryFn: getCategories });
-  const featured = useQuery({ queryKey: qk.featured, queryFn: () => getFeaturedProducts(8) });
+  const isDesktop = useIsDesktop();
+  const featured = useQuery({
+    queryKey: qk.featured,
+    queryFn: () => getFeaturedProducts(8),
+    enabled: isDesktop,
+  });
   const offers = useQuery({ queryKey: qk.offers, queryFn: () => getOfferProducts(12) });
   const mobileProducts = useQuery({
     queryKey: qk.products(MOBILE_FILTERS),
     queryFn: () => getProducts(MOBILE_FILTERS),
+    enabled: !isDesktop,
   });
 
   return (
@@ -101,18 +125,18 @@ function Index() {
           backgroundPosition: "center top",
         }}
       >
-        <div className="absolute inset-0 bg-gradient-to-r from-[#eef4ff] from-25% via-[#eef4ff]/40 via-50% to-transparent dark:from-black dark:via-black/70" />
+        <div className="absolute inset-0 bg-gradient-to-r from-background from-30% via-background/60 via-55% to-transparent" />
         {/* dims the bright product photo a little in dark mode */}
         <div className="absolute inset-0 hidden bg-black/35 dark:block" />
         <div className="relative mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-24">
           <div className="max-w-lg">
-            <span className="glass inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-bold uppercase tracking-wide text-primary">
+            <span className="glass inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold text-primary">
               <Flame className="h-3.5 w-3.5 text-[#ff6a2b]" />
               {offers.data && offers.data.length > 0
                 ? `${offers.data.length} offer${offers.data.length === 1 ? "" : "s"} live now`
                 : "Phones · Accessories · Repairs"}
             </span>
-            <h1 className="mt-5 font-display text-5xl leading-[1.03] font-extrabold tracking-[-0.03em] text-foreground sm:text-6xl lg:text-7xl">
+            <h1 className="mt-5 font-display text-5xl leading-[1.05] font-bold tracking-tight text-foreground sm:text-6xl">
               Your Trusted
               <br />
               <span className="text-primary">Mobile Phone</span>
@@ -126,7 +150,7 @@ function Index() {
             <div className="mt-7 flex flex-wrap gap-3">
               <Link
                 to="/shop"
-                className="glass-primary inline-flex items-center gap-2 rounded-full px-7 py-3.5 font-semibold transition-transform hover:scale-105"
+                className="glass-primary inline-flex items-center gap-2 rounded-xl px-6 py-3 font-semibold"
               >
                 Shop Now
                 <ArrowRight className="h-4 w-4" />
@@ -247,11 +271,11 @@ function Index() {
 
       {/* Offers */}
       {offers.data && offers.data.length > 0 && (
-        <section className="bg-gradient-to-br from-cozy-burnt to-cozy-deep-orange py-12">
+        <section className="bg-primary py-12">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="flex items-end justify-between">
               <div>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-foreground/20 px-3 py-1 text-xs font-bold uppercase tracking-widest text-primary-foreground">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-foreground/15 px-3 py-1 text-xs font-semibold text-primary-foreground">
                   <Flame className="h-3.5 w-3.5" />
                   Hot Deals
                 </span>
@@ -313,7 +337,7 @@ function Index() {
 
       {/* Repair CTA */}
       <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        <div className="relative overflow-hidden rounded-3xl border border-cozy-orange/30 bg-gradient-to-br from-cozy-peach to-cozy-light-peach px-6 py-10 sm:px-12">
+        <div className="relative overflow-hidden rounded-2xl border border-border bg-card px-6 py-10 sm:px-12">
           <div className="flex flex-col items-start gap-6 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h2 className="font-display text-3xl tracking-tight text-foreground sm:text-4xl">
@@ -326,7 +350,7 @@ function Index() {
             </div>
             <button
               onClick={openRepair}
-              className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-cozy-burnt px-7 py-3.5 font-semibold text-primary-foreground transition-transform hover:scale-105"
+              className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-primary px-6 py-3 font-semibold text-primary-foreground transition-colors hover:bg-cozy-deep-orange"
             >
               <Wrench className="h-5 w-5" />
               Book a Repair
@@ -393,7 +417,7 @@ function CategoryTile({
     <Link
       to="/shop"
       search={{ category: to === "Offers" ? "offers" : to }}
-      className="group flex flex-col items-center justify-center rounded-2xl border border-border bg-card p-5 text-center transition-all hover:-translate-y-1 hover:border-accent hover:shadow-md"
+      className="group flex flex-col items-center justify-center rounded-2xl border border-border bg-card p-5 text-center transition-colors hover:border-primary/40"
     >
       {image ? (
         <img src={image} alt="" className="h-12 w-12 rounded-lg object-contain" />

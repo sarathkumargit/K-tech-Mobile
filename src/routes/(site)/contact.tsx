@@ -19,11 +19,9 @@ function ContactPage() {
   const { open: openRepair } = useRepair();
   return (
     <div>
-      <section className="bg-gradient-to-br from-cozy-peach to-cozy-light-peach">
+      <section className="bg-cozy-peach">
         <div className="mx-auto max-w-4xl px-4 py-14 text-center sm:px-6 lg:px-8">
-          <span className="text-xs font-bold uppercase tracking-widest text-cozy-burnt">
-            We're Here to Help
-          </span>
+          <span className="text-sm font-semibold text-primary">We're Here to Help</span>
           <h1 className="mt-3 font-display text-5xl tracking-tight text-foreground sm:text-6xl">
             Get in Touch
           </h1>
@@ -95,7 +93,7 @@ function ContactPage() {
 
             <button
               onClick={openRepair}
-              className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-cozy-burnt px-6 py-3.5 font-semibold text-primary-foreground transition-transform hover:scale-[1.02]"
+              className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-cozy-burnt px-6 py-3.5 font-semibold text-primary-foreground transition-colors hover:bg-cozy-deep-orange"
             >
               <Wrench className="h-5 w-5" />
               Book a Phone Repair

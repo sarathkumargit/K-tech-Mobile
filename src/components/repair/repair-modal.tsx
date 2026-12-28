@@ -105,12 +105,12 @@ export function RepairModal() {
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-end justify-center bg-foreground/50 backdrop-blur-sm sm:items-center">
+    <div className="fixed inset-0 z-[100] flex items-end justify-center bg-foreground/50 sm:items-center">
       <div className="absolute inset-0" onClick={reset} />
       <div className="relative z-10 max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-3xl border border-border bg-card p-5 shadow-2xl sm:rounded-3xl sm:p-6">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-cozy-orange to-cozy-burnt text-primary-foreground">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground">
               <Wrench className="h-5 w-5" />
             </div>
             <div>
@@ -143,7 +143,7 @@ export function RepairModal() {
                 href={whatsappLink(settings?.whatsapp_number, buildWhatsAppMessage()) ?? undefined}
                 target="_blank"
                 rel="noreferrer"
-                className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-accent px-5 py-3 font-semibold text-accent-foreground transition-transform hover:scale-[1.02]"
+                className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-accent px-5 py-3 font-semibold text-accent-foreground transition-colors hover:bg-secondary"
               >
                 <Send className="h-4 w-4" />
                 Send on WhatsApp

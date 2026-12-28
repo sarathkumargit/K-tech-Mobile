@@ -201,7 +201,7 @@ function AppSplash() {
     <div className="flex min-h-screen flex-col">
       <div className="sticky top-0 z-50 px-3 pt-2 sm:px-4 lg:px-6">
         <div className="glass mx-auto flex h-16 max-w-7xl items-center gap-2 rounded-[28px] px-3 sm:px-4">
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-cozy-orange to-cozy-burnt shadow-sm">
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary">
             <span className="font-display text-lg text-primary-foreground">K</span>
           </div>
           <span className="font-display text-2xl font-extrabold tracking-tight text-foreground">

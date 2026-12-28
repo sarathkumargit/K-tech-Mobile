@@ -114,7 +114,7 @@ export function CategoryGrid({
                       height={44}
                       loading="lazy"
                       decoding="async"
-                      className="h-11 w-11 drop-shadow-[0_4px_6px_rgba(10,30,80,0.25)]"
+                      className="h-11 w-11"
                     />
                   </span>
                   <span className="line-clamp-2 text-[12px] leading-tight font-medium text-foreground">

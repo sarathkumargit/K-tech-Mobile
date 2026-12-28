@@ -12,11 +12,9 @@ function AboutPage() {
   const { open: openRepair } = useRepair();
   return (
     <div>
-      <section className="bg-gradient-to-br from-cozy-peach to-cozy-light-peach">
+      <section className="bg-cozy-peach">
         <div className="mx-auto max-w-4xl px-4 py-14 text-center sm:px-6 lg:px-8">
-          <span className="text-xs font-bold uppercase tracking-widest text-cozy-burnt">
-            Our Story
-          </span>
+          <span className="text-sm font-semibold text-primary">Our Story</span>
           <h1 className="mt-3 font-display text-5xl tracking-tight text-foreground sm:text-6xl">
             Your Trusted Mobile Shop
           </h1>
@@ -88,7 +86,7 @@ function AboutPage() {
               ))}
             </div>
           </div>
-          <div className="rounded-3xl bg-gradient-to-br from-cozy-orange to-cozy-burnt p-8 text-primary-foreground">
+          <div className="rounded-2xl bg-primary p-8 text-primary-foreground">
             <h3 className="font-display text-2xl tracking-tight">Our Promise</h3>
             <p className="mt-2 text-sm text-primary-foreground/85">
               Genuine products, fair prices, and repairs that last. If something isn't right, we'll
@@ -96,7 +94,7 @@ function AboutPage() {
             </p>
             <button
               onClick={openRepair}
-              className="mt-5 inline-flex items-center gap-2 rounded-xl bg-primary-foreground px-5 py-2.5 text-sm font-semibold text-cozy-burnt transition-transform hover:scale-105"
+              className="mt-5 inline-flex items-center gap-2 rounded-xl bg-primary-foreground px-5 py-2.5 text-sm font-semibold text-cozy-burnt transition-colors hover:bg-primary-foreground/90"
             >
               <Wrench className="h-4 w-4" />
               Book a Repair

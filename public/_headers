@@ -28,6 +28,18 @@
   Content-Disposition: attachment; filename="K-Tech.apk"
   Cache-Control: no-cache
 
+# Built code and styles have a fingerprint in their file names (a new deploy
+# gets new names), so browsers can keep them for a year without asking again.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Fonts and category icons rarely change: keep them for 30 days.
+/fonts/*
+  Cache-Control: public, max-age=2592000
+
+/icons/*
+  Cache-Control: public, max-age=2592000
+
 # Service worker: always check for a new version.
 /sw.js
   Cache-Control: no-cache

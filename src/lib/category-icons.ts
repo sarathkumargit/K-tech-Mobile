@@ -39,15 +39,21 @@ const RULES: [RegExp, string][] = [
   [/accessor|watch|case|cover/, "accessories"],
 ];
 
+// What kind of thing a category holds ("tea", "vehicle", "services", …),
+// worked out from its name. Used for the icon and for the product form's hints.
+export function categoryKind(category: { name: string; slug: string }) {
+  const text = `${category.name} ${category.slug}`.toLowerCase();
+  const hit = RULES.find(([re]) => re.test(text));
+  return hit ? hit[1] : "shopping";
+}
+
 export function categoryIconSrc(category: {
   name: string;
   slug: string;
   image_url?: string | null;
 }) {
   if (category.image_url) return category.image_url;
-  const text = `${category.name} ${category.slug}`.toLowerCase();
-  const hit = RULES.find(([re]) => re.test(text));
-  return `${DIR}/${hit ? hit[1] : "shopping"}.webp`;
+  return `${DIR}/${categoryKind(category)}.webp`;
 }
 
 // Categories the shop sells. Admin → Categories → "Add starter categories"

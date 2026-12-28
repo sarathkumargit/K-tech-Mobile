@@ -63,7 +63,7 @@ function ShopPage() {
 
   return (
     <div>
-      <section className="border-b border-border bg-gradient-to-br from-cozy-peach to-cozy-light-peach">
+      <section className="border-b border-border bg-cozy-peach">
         <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
           <nav className="text-xs text-foreground/60">
             <Link to="/" className="hover:text-primary">

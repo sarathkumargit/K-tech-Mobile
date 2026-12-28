@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Check, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
+import { Check, ListPlus, Pencil, Plus, Trash2 } from "lucide-react";
 import {
   ConfirmButton,
   Field,
@@ -101,7 +101,7 @@ function CategoriesPage() {
                 className={btnSecondary}
                 title={missingStarters.map((c) => c.name).join(", ")}
               >
-                <Sparkles className="h-4 w-4" />
+                <ListPlus className="h-4 w-4" />
                 {addStarters.isPending
                   ? "Adding…"
                   : `Add starter categories (${missingStarters.length})`}

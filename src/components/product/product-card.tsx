@@ -22,7 +22,7 @@ export function ProductCard({ product }: { product: ProductListItem }) {
     <Link
       to="/product/$slug"
       params={{ slug: product.slug }}
-      className="group flex flex-col overflow-hidden rounded-3xl border border-white/70 bg-card dark:border-white/10 shadow-[inset_0_1px_1px_rgba(255,255,255,0.95),0_12px_30px_-18px_rgba(16,56,140,0.45)] transition-all hover:-translate-y-1 hover:shadow-[inset_0_1px_1px_rgba(255,255,255,0.95),0_18px_36px_-16px_rgba(16,56,140,0.5)] dark:shadow-[inset_0_1px_1px_rgba(255,255,255,0.16),0_12px_30px_-18px_rgba(0,0,0,0.7)] dark:hover:shadow-[inset_0_1px_1px_rgba(255,255,255,0.2),0_18px_36px_-16px_rgba(0,0,0,0.8)]"
+      className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-colors hover:border-primary/40"
     >
       <div className="relative aspect-square overflow-hidden bg-secondary/40">
         <ProductImage src={product.image_url} alt={product.name} />
@@ -54,9 +54,7 @@ export function ProductCard({ product }: { product: ProductListItem }) {
 
       <div className="flex flex-1 flex-col p-3.5">
         {product.category_name && (
-          <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-            {product.category_name}
-          </span>
+          <span className="text-xs font-medium text-muted-foreground">{product.category_name}</span>
         )}
         <h3 className="mt-1 font-display text-base leading-tight text-foreground">
           {product.name}
@@ -120,10 +118,7 @@ export function ProductImage({
       loading={priority ? "eager" : "lazy"}
       fetchPriority={priority ? "high" : undefined}
       decoding={priority ? "sync" : "async"}
-      className={
-        className ??
-        "h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-      }
+      className={className ?? "h-full w-full object-cover"}
     />
   );
 }

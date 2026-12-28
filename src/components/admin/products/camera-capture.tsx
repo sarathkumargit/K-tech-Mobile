@@ -137,7 +137,7 @@ export function CameraCapture({
       </button>
 
       {open && (
-        <div className="fixed inset-0 z-[100] flex items-end justify-center bg-foreground/50 backdrop-blur-sm sm:items-center">
+        <div className="fixed inset-0 z-[100] flex items-end justify-center bg-foreground/50 sm:items-center">
           <div className="absolute inset-0" onClick={close} />
           <div
             role="dialog"
