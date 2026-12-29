@@ -61,7 +61,7 @@ export function CategoryGrid({
       <div className={cn("grid grid-cols-4 gap-y-5", className)} aria-label="Loading categories">
         {Array.from({ length: 8 }, (_, i) => (
           <div key={i} className="flex flex-col items-center gap-2">
-            <div className="h-16 w-16 animate-pulse rounded-2xl bg-secondary/70" />
+            <div className="h-14 w-14 animate-pulse rounded-xl bg-secondary/70" />
             <div className="h-2.5 w-12 animate-pulse rounded-full bg-secondary/70" />
           </div>
         ))}
@@ -106,18 +106,17 @@ export function CategoryGrid({
                   search={{ category: t.slug }}
                   className="group flex flex-col items-center gap-1.5 rounded-2xl py-1 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
-                  <span className="glass flex h-16 w-16 items-center justify-center rounded-2xl transition-transform group-active:scale-95">
-                    <img
-                      src={t.icon}
-                      alt=""
-                      width={44}
-                      height={44}
-                      loading="lazy"
-                      decoding="async"
-                      className="h-11 w-11"
-                    />
-                  </span>
-                  <span className="line-clamp-2 text-[12px] leading-tight font-medium text-foreground">
+                  <img
+                    src={t.icon}
+                    alt=""
+                    width={56}
+                    height={56}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-14 w-14 transition-transform group-active:scale-95"
+                  />
+                  {/* A soft halo in the page colour keeps the name readable over the photo. */}
+                  <span className="line-clamp-2 text-[12px] leading-tight font-semibold text-foreground [text-shadow:0_0_4px_var(--background),0_0_8px_var(--background)]">
                     {t.label}
                   </span>
                 </Link>
