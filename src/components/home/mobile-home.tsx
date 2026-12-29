@@ -115,8 +115,8 @@ export function CategoryGrid({
                     decoding="async"
                     className="h-14 w-14 transition-transform group-active:scale-95"
                   />
-                  {/* A soft halo in the page colour keeps the name readable over the photo. */}
-                  <span className="line-clamp-2 text-[12px] leading-tight font-semibold text-foreground [text-shadow:0_0_4px_var(--background),0_0_8px_var(--background)]">
+                  {/* A white label behind the name (dark in dark mode) keeps it readable over the photo. */}
+                  <span className="line-clamp-2 rounded-md bg-card px-1.5 py-0.5 text-[12px] leading-tight font-semibold text-card-foreground shadow-sm">
                     {t.label}
                   </span>
                 </Link>
