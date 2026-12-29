@@ -12,6 +12,7 @@ import { useSiteSettings } from "@/hooks/use-site-settings";
 import { StoreSchema } from "@/components/seo/store-schema";
 import { CategoryGrid, MobileSearch } from "@/components/home/mobile-home";
 import { ProductShelves, ProductShelvesSkeleton } from "@/components/home/product-shelves";
+import { TiltWallpaper } from "@/components/home/tilt-wallpaper";
 import { OFFERS_ICON, categoryIconSrc } from "@/lib/category-icons";
 import { HERO_IMAGE } from "@/lib/hero-image";
 import { PAGES, SITE_ALT_NAMES, SITE_NAME, SITE_URL, absoluteUrl, jsonLd, seo } from "@/lib/seo";
@@ -109,11 +110,13 @@ function Index() {
       <section className="px-4 pt-4 pb-3 sm:hidden">
         <h1 className="sr-only">K-Tech — mobile phones, accessories, tea and more in Sri Lanka</h1>
         <MobileSearch />
-        <CategoryGrid
-          categories={categories.data}
-          loading={categories.isLoading}
-          className="mt-5"
-        />
+        <TiltWallpaper className="mt-5">
+          <CategoryGrid
+            categories={categories.data}
+            loading={categories.isLoading}
+            className="px-3 pt-4 pb-3"
+          />
+        </TiltWallpaper>
       </section>
 
       {/* Hero — DESKTOP: products photo on the right, glass text panel on the left */}
