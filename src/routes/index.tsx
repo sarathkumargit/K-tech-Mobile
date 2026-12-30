@@ -107,20 +107,24 @@ function Index() {
     <div>
       <StoreSchema />
       {/* Home — MOBILE: search bar and category icons, marketplace style */}
-      <section className="pt-4 pb-3 sm:hidden">
+      <section className="sm:hidden">
         <h1 className="sr-only">K-Tech — mobile phones, accessories, tea and more in Sri Lanka</h1>
-        <div className="px-4">
-          <MobileSearch />
-        </div>
-        {/* Full-width photo with every category on one page: the icons take
-            the lower three quarters, the top quarter shows the face. */}
-        <TiltWallpaper className="mt-3 pt-36 pb-4">
-          <CategoryGrid
-            categories={categories.data}
-            loading={categories.isLoading}
-            perPage={100}
-            className="px-3"
-          />
+        {/* The photo fills the whole first screen: it starts under the header
+            (pulled up by the header's height, 4.5rem) and runs down behind the
+            bottom tab bar. The search bar sits at the top, the categories at
+            the bottom, and the face shows in between. */}
+        <TiltWallpaper className="-mt-[4.5rem] flex min-h-svh flex-col pt-[5.25rem] pb-28">
+          <div className="px-4">
+            <MobileSearch />
+          </div>
+          <div className="mt-auto pt-40">
+            <CategoryGrid
+              categories={categories.data}
+              loading={categories.isLoading}
+              perPage={100}
+              className="px-3"
+            />
+          </div>
         </TiltWallpaper>
       </section>
 
