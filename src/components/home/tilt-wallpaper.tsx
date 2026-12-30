@@ -1,34 +1,36 @@
-// Phone home: a photo behind the category icons that shifts as the phone
-// tilts, like the iPhone's Perspective Zoom.
+// Phone home: a layered scene behind the search bar and categories that moves
+// in 3D as the phone tilts, like the iPhone's Perspective Zoom.
 //
 // How it works:
-// * Two layers: a soft, blurred copy of the picture fills the whole screen
-//   (home-backdrop.webp, a tiny 64 px image, so it costs almost nothing),
-//   and the picture itself (home-person.webp) sits on top at screen width,
-//   its top and bottom faded into the backdrop. When the phone tilts the
-//   picture slides a little while the backdrop and icons stay still, and that
-//   difference reads as depth.
-// * The picture is drawn a little wider than the screen (by the distance it
-//   can move), so tilting never shows a side edge.
-// * Always on, with no button. Where the movement comes from, in order:
+// * Layers, back to front: a soft mint background with large blobs (still),
+//   small far bubbles, the boy (src/assets/home-person.webp, background cut
+//   out), and big near bubbles. When the phone tilts each layer slides by a
+//   different amount (its data-depth, in pixels at full tilt), and that
+//   difference is what reads as depth.
+// * The bubbles are drawn with CSS (.k-bubble / .k-sphere in styles.css), so
+//   they cost no downloads.
+// * Always on, with no button and nothing shown on screen. Where the movement
+//   comes from, in order:
 //   1. the tilt sensor (gyroscope), on most phones;
 //   2. the accelerometer, on cheaper Android phones that have no gyroscope;
 //   3. a slow automatic sway, when there is no sensor reading at all (a
 //      computer, or an iPhone that hasn't allowed motion yet).
+// * Phones only send motion to secure (https) pages, so the tilt works on the
+//   live site but not when testing from a computer over Wi-Fi (http://192…).
 // * iPhones only share motion after the visitor allows it, and Apple only lets
-//   a site ask after a tap. So the first tap anywhere on the page asks once;
-//   until then (or if they say no) the photo sways on its own.
+//   a site ask after a tap. So if no reading has arrived after a moment, the
+//   first tap anywhere on the page asks once; until then (or if they say no)
+//   the scene sways on its own. Android sends readings straight away and is
+//   never asked.
 // * The sensor is jittery, so the movement eases towards each new reading, and
 //   the "straight" position slowly follows how the phone is being held.
-// * Only a transform changes (and only when the position really moved), and
-//   nothing runs while the area is off screen, so scrolling stays smooth.
+// * Only transforms change (and only when the position really moved), and
+//   nothing runs while the scene is off screen, so scrolling stays smooth.
 // * Still for people who turned on "Reduce motion" / "Remove animations".
 import { useEffect, useRef, type ReactNode } from "react";
 import personPhoto from "@/assets/home-person.webp";
-import backdropPhoto from "@/assets/home-backdrop.webp";
 import { cn } from "@/lib/utils";
 
-const SHIFT_PX = 16; // how far the photo moves at full tilt
 const MAX_DEG = 20; // degrees of tilt for full movement
 const EASE = 0.1; // smoothing: share of the remaining distance covered each frame
 const RECENTRE = 0.015; // how fast "straight" follows the way the phone is held
@@ -41,6 +43,22 @@ const DECLINED_KEY = "ktech:tilt-declined";
 
 const clamp = (v: number) => Math.max(-1, Math.min(1, v));
 
+// Bubbles: x / y = centre in % of the scene, size in px, sphere = solid mint
+// ball (otherwise a clear soap bubble). Placed around the boy, not over him.
+type Bubble = { x: number; y: number; size: number; sphere?: boolean };
+const FAR_BUBBLES: Bubble[] = [
+  { x: 24, y: 21, size: 74 },
+  { x: 73, y: 24, size: 30, sphere: true },
+  { x: 90, y: 33, size: 22 },
+  { x: 10, y: 47, size: 18, sphere: true },
+  { x: 93, y: 55, size: 14, sphere: true },
+];
+const NEAR_BUBBLES: Bubble[] = [
+  { x: 92, y: 18, size: 170 },
+  { x: 4, y: 38, size: 150 },
+  { x: 83, y: 39, size: 68, sphere: true },
+];
+
 export function TiltWallpaper({
   children,
   className,
@@ -48,12 +66,17 @@ export function TiltWallpaper({
   children: ReactNode;
   className?: string;
 }) {
-  const panel = useRef<HTMLDivElement>(null);
-  const layer = useRef<HTMLDivElement>(null);
+  const scene = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
-    const el = panel.current;
+    const el = scene.current;
     if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
+    const layers = Array.from(el.querySelectorAll<HTMLElement>("[data-depth]")).map((node) => ({
+      node,
+      depth: Number(node.dataset["depth"]) || 0,
+      shown: "",
+    }));
     const target = { x: 0, y: 0 };
     const current = { x: 0, y: 0 };
     let base: { side: number; front: number } | null = null;
@@ -94,7 +117,6 @@ export function TiltWallpaper({
       fromTilt(side, front);
     };
 
-    let shown = { x: NaN, y: NaN };
     const draw = (now: number) => {
       frame = 0;
       // 3. No reading yet, or none for a while: sway slowly on our own.
@@ -105,12 +127,15 @@ export function TiltWallpaper({
       }
       current.x += (target.x - current.x) * EASE;
       current.y += (target.y - current.y) * EASE;
-      const x = Math.round(-current.x * SHIFT_PX * 10) / 10;
-      const y = Math.round(-current.y * SHIFT_PX * 10) / 10;
-      // Only touch the page when the position really changed.
-      if (layer.current && (x !== shown.x || y !== shown.y)) {
-        layer.current.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-        shown = { x, y };
+      for (const layer of layers) {
+        const x = Math.round(-current.x * layer.depth * 10) / 10;
+        const y = Math.round(-current.y * layer.depth * 10) / 10;
+        const transform = `translate3d(${x}px, ${y}px, 0)`;
+        // Only touch the page when the position really changed.
+        if (transform !== layer.shown) {
+          layer.node.style.transform = transform;
+          layer.shown = transform;
+        }
       }
       if (visible) frame = requestAnimationFrame(draw);
     };
@@ -132,10 +157,10 @@ export function TiltWallpaper({
       window.addEventListener("deviceorientation", onOrientation);
       window.addEventListener("devicemotion", onMotion);
     };
+    listen(); // Android sends readings without asking
 
-    // iPhone: ask on the first tap anywhere (Apple doesn't allow asking
-    // without one). Android also has this function now, but there it answers
-    // "granted" with no question, so asking is harmless.
+    // iPhone: no readings until allowed, and Apple only lets a site ask after
+    // a tap. So if nothing has arrived after a moment, ask on the first tap.
     const DOE = window.DeviceOrientationEvent as OrientationEventWithPermission | undefined;
     let declined = false;
     try {
@@ -143,65 +168,82 @@ export function TiltWallpaper({
     } catch {
       // storage blocked: ask again next visit
     }
-    const rememberDeclined = () => {
-      try {
-        localStorage.setItem(DECLINED_KEY, "1");
-      } catch {
-        // storage blocked: asks again next visit
-      }
-    };
     const askOnTap = () => {
       document.removeEventListener("click", askOnTap, true);
+      if (lastReading) return; // readings arrived meanwhile: nothing to ask
       DOE?.requestPermission?.()
         .then((answer) => {
           if (answer === "granted") listen();
-          else rememberDeclined();
+          else {
+            try {
+              localStorage.setItem(DECLINED_KEY, "1");
+            } catch {
+              // storage blocked: asks again next visit
+            }
+          }
         })
         .catch(() => {
           // no answer: keep swaying
         });
     };
-
-    listen(); // Android sends readings without asking
-    if (typeof DOE?.requestPermission === "function" && !declined) {
-      document.addEventListener("click", askOnTap, true);
-    }
+    const askTimer = window.setTimeout(() => {
+      if (!lastReading && !declined && typeof DOE?.requestPermission === "function") {
+        document.addEventListener("click", askOnTap, true);
+      }
+    }, 1000);
     kick();
 
     return () => {
       window.removeEventListener("deviceorientation", onOrientation);
       window.removeEventListener("devicemotion", onMotion);
       document.removeEventListener("click", askOnTap, true);
+      clearTimeout(askTimer);
       seen.disconnect();
       if (frame) cancelAnimationFrame(frame);
     };
   }, []);
 
   return (
-    <div ref={panel} className={cn("relative isolate", className)}>
+    <div ref={scene} className={cn("k-home-bg relative isolate", className)}>
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
       >
-        <img
-          src={backdropPhoto}
-          alt=""
-          width={64}
-          height={88}
-          className="absolute inset-0 h-full w-full scale-110 object-cover blur-md"
-        />
-        <div ref={layer} className="absolute -inset-x-4 top-20 will-change-transform">
+        <BubbleLayer bubbles={FAR_BUBBLES} depth={10} />
+        {/* The boy: under the search bar, his hands just above the categories. */}
+        <div data-depth="6" className="absolute inset-x-0 top-[10rem] flex justify-center">
           <img
             src={personPhoto}
             alt=""
-            width={828}
-            height={1142}
+            width={502}
+            height={640}
             decoding="async"
-            className="h-auto w-full [mask-image:linear-gradient(to_bottom,transparent,#000_8%,#000_80%,transparent)]"
+            className="h-auto w-[60%] max-w-[18rem] [mask-image:linear-gradient(to_bottom,#000_82%,transparent)]"
           />
         </div>
+        <BubbleLayer bubbles={NEAR_BUBBLES} depth={26} />
       </div>
       {children}
+    </div>
+  );
+}
+
+function BubbleLayer({ bubbles, depth }: { bubbles: Bubble[]; depth: number }) {
+  return (
+    <div data-depth={depth} className="absolute inset-0">
+      {bubbles.map((b, i) => (
+        <span
+          key={i}
+          className={cn("absolute rounded-full", b.sphere ? "k-sphere" : "k-bubble")}
+          style={{
+            left: `${b.x}%`,
+            top: `${b.y}%`,
+            width: b.size,
+            height: b.size,
+            transform: "translate(-50%, -50%)",
+          }}
+        />
+      ))}
     </div>
   );
 }
