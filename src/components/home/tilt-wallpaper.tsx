@@ -2,11 +2,11 @@
 // tilts, like the iPhone's Perspective Zoom.
 //
 // How it works:
-// * The photo (src/assets/home-person.webp, background already cut out) is a
-//   layer behind the icons. When the phone tilts it slides a little while the
-//   icons stay still, and that difference reads as depth.
-// * The photo is shown whole, inset by the distance it can move, so tilting
-//   never cuts any of it off.
+// * The photo (src/assets/home-person.webp) fills the area behind the icons.
+//   When the phone tilts it slides a little while the icons stay still, and
+//   that difference reads as depth.
+// * The photo is drawn a little larger than the area (by the distance it can
+//   move), so tilting never shows an edge.
 // * Always on, with no button. Where the movement comes from, in order:
 //   1. the tilt sensor (gyroscope), on most phones;
 //   2. the accelerometer, on cheaper Android phones that have no gyroscope;
@@ -176,17 +176,18 @@ export function TiltWallpaper({
 
   return (
     <div ref={panel} className={cn("relative isolate", className)}>
-      {/* The whole photo, at full strength. It sits a little inside the area
-          (by the distance it can move), so tilting never cuts any of it off. */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-4 -z-10">
-        <div ref={layer} className="h-full w-full will-change-transform">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
+      >
+        <div ref={layer} className="absolute -inset-4 will-change-transform">
           <img
             src={personPhoto}
             alt=""
-            width={614}
-            height={760}
+            width={828}
+            height={1142}
             decoding="async"
-            className="mx-auto h-full w-auto object-contain object-bottom"
+            className="h-full w-full object-cover object-top"
           />
         </div>
       </div>

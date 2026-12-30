@@ -12,11 +12,14 @@ import {
   MessageCircle,
   ShoppingBag,
   Tag,
+  Phone,
+  MapPin,
 } from "lucide-react";
 import { useState } from "react";
 import { ProductCard, ProductImage } from "@/components/product/product-card";
 import { ProductPrice } from "@/components/product/product-price";
 import { discountPercent, wasPrice } from "@/lib/pricing";
+import { isListing, listingContact, mapsLink, telLink, whatsappForPhone } from "@/lib/listing";
 import { CountdownTimer } from "@/components/product/countdown-timer";
 import { ErrorState, LoadingState } from "@/components/common/states";
 import { useRepair } from "@/components/repair/repair-context";
@@ -115,6 +118,23 @@ function ProductPage({ product }: { product: ProductWithImages }) {
   const max = maxQuantity(product);
   const inStock = max > 0;
   const isUsed = Boolean(product.condition && product.condition.toLowerCase() !== "new");
+  // Services, classes and vehicles: shown with phone, WhatsApp and location
+  // instead of stock and "Add to cart".
+  const listing = isListing(product);
+  const contact = listingContact(product.specifications, product.short_description);
+  const specs = listing ? contact.rest : product.specifications;
+  const hasPrice = !listing || Number(product.final_price) > 0;
+  const listingWhatsapp = listing
+    ? (contact.phone &&
+        whatsappForPhone(
+          contact.phone,
+          `Hi, I saw "${product.name}" on K-Tech. Can you tell me more?`,
+        )) ||
+      whatsappLink(
+        settings?.whatsapp_number,
+        `Hi ${settings?.shop_name ?? "K-Tech"}, I'd like to know more about ${product.name}.`,
+      )
+    : null;
   const whatsapp = whatsappLink(
     settings?.whatsapp_number,
     `Hi ${settings?.shop_name ?? "K-Tech"}, I'm interested in the ${product.name} (${formatPrice(product.final_price)}). Is it available?`,
@@ -205,8 +225,12 @@ function ProductPage({ product }: { product: ProductWithImages }) {
           )}
 
           <div className="mt-5 flex flex-wrap items-center gap-3">
-            <ProductPrice product={product} size="lg" />
-            {was && (
+            {hasPrice ? (
+              <ProductPrice product={product} size="lg" />
+            ) : (
+              <span className="font-display text-2xl text-primary">Contact for price</span>
+            )}
+            {hasPrice && was && (
               <span className="rounded-full bg-accent/20 px-2.5 py-0.5 text-xs font-bold text-cozy-burnt">
                 Save {formatPrice(was - Number(product.final_price))}
               </span>
@@ -236,99 +260,142 @@ function ProductPage({ product }: { product: ProductWithImages }) {
             </p>
           )}
 
-          <div className="mt-5 flex items-center gap-2 text-sm">
-            {inStock ? (
-              <>
-                <span className="flex h-2 w-2 rounded-full bg-cozy-orange" />
-                <span className="font-medium text-foreground">
-                  In stock
-                  {product.stock_quantity <= 5 ? ` · only ${product.stock_quantity} left` : ""}
-                </span>
-              </>
-            ) : (
-              <>
-                <span className="flex h-2 w-2 rounded-full bg-destructive" />
-                <span className="font-medium text-destructive">Out of stock</span>
-              </>
-            )}
-          </div>
-
-          <div className="mt-6 flex flex-wrap items-center gap-3">
-            <div className="flex items-center rounded-xl border border-border">
-              <button
-                onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                disabled={!inStock || quantity <= 1}
-                className="flex h-11 w-11 items-center justify-center text-muted-foreground hover:text-foreground disabled:opacity-40"
-                aria-label="Decrease quantity"
-              >
-                <Minus className="h-4 w-4" />
-              </button>
-              <span className="w-10 text-center font-semibold" aria-live="polite">
-                {quantity}
-              </span>
-              <button
-                onClick={() => setQuantity((q) => Math.min(max, q + 1))}
-                disabled={!inStock || quantity >= max}
-                className="flex h-11 w-11 items-center justify-center text-muted-foreground hover:text-foreground disabled:opacity-40"
-                aria-label="Increase quantity"
-              >
-                <Plus className="h-4 w-4" />
-              </button>
+          {listing ? (
+            <div className="mt-6 space-y-3">
+              {contact.phone && (
+                <a
+                  href={telLink(contact.phone)}
+                  className="flex items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3 font-semibold text-primary-foreground transition-colors hover:bg-cozy-burnt"
+                >
+                  <Phone className="h-5 w-5" />
+                  Call {contact.phone}
+                </a>
+              )}
+              {listingWhatsapp && (
+                <a
+                  href={listingWhatsapp}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center justify-center gap-2 rounded-xl border border-border bg-card px-6 py-3 font-semibold text-foreground transition-colors hover:bg-accent"
+                >
+                  <MessageCircle className="h-5 w-5 text-[#25D366]" />
+                  Chat on WhatsApp
+                </a>
+              )}
+              {contact.location && (
+                <a
+                  href={mapsLink(contact.location)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-start gap-3 rounded-xl border border-border bg-card p-4 transition-colors hover:bg-accent"
+                >
+                  <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+                  <span>
+                    <span className="block text-sm font-semibold text-foreground">
+                      {contact.location}
+                    </span>
+                    <span className="text-xs text-primary">Open in Google Maps</span>
+                  </span>
+                </a>
+              )}
             </div>
-
-            <button
-              onClick={() => void add(product.id, quantity, product.name)}
-              disabled={!inStock || isAdding}
-              className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3 font-semibold text-primary-foreground transition-colors hover:bg-cozy-burnt disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              <ShoppingBag className="h-5 w-5" />
-              {isAdding ? "Adding…" : "Add to Cart"}
-            </button>
-          </div>
-
-          {whatsapp && (
-            <a
-              href={whatsapp}
-              target="_blank"
-              rel="noreferrer"
-              className="mt-3 inline-flex items-center justify-center gap-2 rounded-xl border border-accent/40 bg-accent/10 px-6 py-3 font-semibold text-cozy-burnt transition-colors hover:bg-accent/20"
-            >
-              <MessageCircle className="h-5 w-5" />
-              Ask on WhatsApp
-            </a>
-          )}
-
-          {isUsed && (
-            <button
-              onClick={openRepair}
-              className="mt-3 inline-flex items-center justify-center gap-2 rounded-xl border border-border px-6 py-3 font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-            >
-              <Wrench className="h-4 w-4" />
-              Need a repair instead?
-            </button>
-          )}
-
-          <div className="mt-6 grid grid-cols-3 gap-3 border-t border-border pt-5">
-            {[
-              { icon: Truck, label: "Fast Delivery" },
-              { icon: ShieldCheck, label: "Genuine Warranty" },
-              { icon: RotateCcw, label: "7-Day Returns" },
-            ].map(({ icon: Icon, label }) => (
-              <div key={label} className="flex flex-col items-center gap-1.5 text-center">
-                <Icon className="h-5 w-5 text-primary" />
-                <span className="text-xs text-muted-foreground">{label}</span>
+          ) : (
+            <>
+              <div className="mt-5 flex items-center gap-2 text-sm">
+                {inStock ? (
+                  <>
+                    <span className="flex h-2 w-2 rounded-full bg-cozy-orange" />
+                    <span className="font-medium text-foreground">
+                      In stock
+                      {product.stock_quantity <= 5 ? ` · only ${product.stock_quantity} left` : ""}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span className="flex h-2 w-2 rounded-full bg-destructive" />
+                    <span className="font-medium text-destructive">Out of stock</span>
+                  </>
+                )}
               </div>
-            ))}
-          </div>
+
+              <div className="mt-6 flex flex-wrap items-center gap-3">
+                <div className="flex items-center rounded-xl border border-border">
+                  <button
+                    onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                    disabled={!inStock || quantity <= 1}
+                    className="flex h-11 w-11 items-center justify-center text-muted-foreground hover:text-foreground disabled:opacity-40"
+                    aria-label="Decrease quantity"
+                  >
+                    <Minus className="h-4 w-4" />
+                  </button>
+                  <span className="w-10 text-center font-semibold" aria-live="polite">
+                    {quantity}
+                  </span>
+                  <button
+                    onClick={() => setQuantity((q) => Math.min(max, q + 1))}
+                    disabled={!inStock || quantity >= max}
+                    className="flex h-11 w-11 items-center justify-center text-muted-foreground hover:text-foreground disabled:opacity-40"
+                    aria-label="Increase quantity"
+                  >
+                    <Plus className="h-4 w-4" />
+                  </button>
+                </div>
+
+                <button
+                  onClick={() => void add(product.id, quantity, product.name)}
+                  disabled={!inStock || isAdding}
+                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3 font-semibold text-primary-foreground transition-colors hover:bg-cozy-burnt disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <ShoppingBag className="h-5 w-5" />
+                  {isAdding ? "Adding…" : "Add to Cart"}
+                </button>
+              </div>
+
+              {whatsapp && (
+                <a
+                  href={whatsapp}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-3 inline-flex items-center justify-center gap-2 rounded-xl border border-accent/40 bg-accent/10 px-6 py-3 font-semibold text-cozy-burnt transition-colors hover:bg-accent/20"
+                >
+                  <MessageCircle className="h-5 w-5" />
+                  Ask on WhatsApp
+                </a>
+              )}
+
+              {isUsed && (
+                <button
+                  onClick={openRepair}
+                  className="mt-3 inline-flex items-center justify-center gap-2 rounded-xl border border-border px-6 py-3 font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                >
+                  <Wrench className="h-4 w-4" />
+                  Need a repair instead?
+                </button>
+              )}
+
+              <div className="mt-6 grid grid-cols-3 gap-3 border-t border-border pt-5">
+                {[
+                  { icon: Truck, label: "Fast Delivery" },
+                  { icon: ShieldCheck, label: "Genuine Warranty" },
+                  { icon: RotateCcw, label: "7-Day Returns" },
+                ].map(({ icon: Icon, label }) => (
+                  <div key={label} className="flex flex-col items-center gap-1.5 text-center">
+                    <Icon className="h-5 w-5 text-primary" />
+                    <span className="text-xs text-muted-foreground">{label}</span>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
         </div>
       </div>
 
-      {product.specifications.length > 0 && (
+      {specs.length > 0 && (
         <section className="mt-12">
           <h2 className="font-display text-2xl tracking-tight text-foreground">Specifications</h2>
           <div className="mt-4 overflow-hidden rounded-2xl border border-border">
             <dl className="divide-y divide-border">
-              {product.specifications.map((spec, i) => (
+              {specs.map((spec, i) => (
                 <div key={i} className="grid grid-cols-2 bg-card px-4 py-3 text-sm">
                   <dt className="text-muted-foreground">{spec.label}</dt>
                   <dd className="font-medium text-foreground">{spec.value}</dd>
@@ -393,18 +460,21 @@ function productSchema(product: ProductWithImages, path: string) {
         sku: product.sku || undefined,
         category: product.category_name || undefined,
         brand: product.brand ? { "@type": "Brand", name: product.brand } : undefined,
-        offers: {
-          "@type": "Offer",
-          url,
-          price: Number(product.final_price),
-          priceCurrency: CURRENCY_CODE,
-          availability:
-            product.stock_quantity > 0
-              ? "https://schema.org/InStock"
-              : "https://schema.org/OutOfStock",
-          itemCondition,
-          seller: { "@type": "Organization", name: SITE_NAME },
-        },
+        offers:
+          !isListing(product) || Number(product.final_price) > 0
+            ? {
+                "@type": "Offer",
+                url,
+                price: Number(product.final_price),
+                priceCurrency: CURRENCY_CODE,
+                availability:
+                  product.stock_quantity > 0
+                    ? "https://schema.org/InStock"
+                    : "https://schema.org/OutOfStock",
+                itemCondition,
+                seller: { "@type": "Organization", name: SITE_NAME },
+              }
+            : undefined,
       },
       {
         "@type": "BreadcrumbList",

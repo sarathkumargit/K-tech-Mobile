@@ -42,16 +42,19 @@ export function MobileSearch() {
 }
 
 type Tile = { key: string; label: string; slug: string; icon: string };
-const PER_PAGE = 12; // 4 columns × 3 rows, like the reference app
+const PER_PAGE = 12; // 4 columns × 3 rows by default
 
 export function CategoryGrid({
   categories,
   loading,
   className,
+  perPage = PER_PAGE,
 }: {
   categories: Category[] | undefined;
   loading?: boolean;
   className?: string;
+  /** Icons per swipe page (4 per row). */
+  perPage?: number;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const [page, setPage] = useState(0);
@@ -59,7 +62,7 @@ export function CategoryGrid({
   if (loading) {
     return (
       <div className={cn("grid grid-cols-4 gap-y-5", className)} aria-label="Loading categories">
-        {Array.from({ length: 8 }, (_, i) => (
+        {Array.from({ length: Math.min(perPage, 8) }, (_, i) => (
           <div key={i} className="flex flex-col items-center gap-2">
             <div className="h-14 w-14 animate-pulse rounded-xl bg-secondary/70" />
             <div className="h-2.5 w-12 animate-pulse rounded-full bg-secondary/70" />
@@ -79,7 +82,7 @@ export function CategoryGrid({
     })),
   ];
   const pages: Tile[][] = [];
-  for (let i = 0; i < tiles.length; i += PER_PAGE) pages.push(tiles.slice(i, i + PER_PAGE));
+  for (let i = 0; i < tiles.length; i += perPage) pages.push(tiles.slice(i, i + perPage));
 
   const onScroll = () => {
     const el = scroller.current;

@@ -1,15 +1,18 @@
 import { Link } from "@tanstack/react-router";
-import { ImageOff, ShoppingBag } from "lucide-react";
+import { ChevronRight, ImageOff, ShoppingBag } from "lucide-react";
 import type { ProductListItem } from "@/services/productService";
 import { useCart } from "@/hooks/use-cart";
 import { CountdownTimer } from "@/components/product/countdown-timer";
 import { ProductPrice } from "@/components/product/product-price";
 import { discountPercent } from "@/lib/pricing";
+import { isListing } from "@/lib/listing";
 
 export function ProductCard({ product }: { product: ProductListItem }) {
   const { add, isAdding } = useCart();
   const discount = discountPercent(product);
-  const inStock = product.stock_quantity > 0;
+  // Services, classes and vehicles: no cart and no stock, just details.
+  const listing = isListing(product);
+  const inStock = listing || product.stock_quantity > 0;
 
   const handleAdd = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -72,15 +75,28 @@ export function ProductCard({ product }: { product: ProductListItem }) {
         )}
 
         <div className="mt-auto flex items-center justify-between gap-2 pt-3">
-          <ProductPrice product={product} />
-          <button
-            onClick={handleAdd}
-            disabled={!inStock || isAdding}
-            aria-label={`Add ${product.name} to cart`}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground transition-colors hover:bg-cozy-burnt disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <ShoppingBag className="h-4 w-4" />
-          </button>
+          {listing && Number(product.final_price) <= 0 ? (
+            <span className="text-sm font-semibold text-primary">Contact for price</span>
+          ) : (
+            <ProductPrice product={product} />
+          )}
+          {listing ? (
+            <span
+              aria-hidden="true"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-secondary-foreground"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </span>
+          ) : (
+            <button
+              onClick={handleAdd}
+              disabled={!inStock || isAdding}
+              aria-label={`Add ${product.name} to cart`}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground transition-colors hover:bg-cozy-burnt disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <ShoppingBag className="h-4 w-4" />
+            </button>
+          )}
         </div>
       </div>
     </Link>

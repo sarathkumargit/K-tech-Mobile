@@ -259,7 +259,7 @@
   mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
 }
 .ks-marquee-track {
-  animation: ks-marquee-right 24s linear infinite;
+  animation: ks-marquee-right 45s linear infinite;
 }
 .ks-marquee:hover .ks-marquee-track,
 .ks-marquee:active .ks-marquee-track {

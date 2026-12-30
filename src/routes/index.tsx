@@ -107,14 +107,19 @@ function Index() {
     <div>
       <StoreSchema />
       {/* Home — MOBILE: search bar and category icons, marketplace style */}
-      <section className="px-4 pt-4 pb-3 sm:hidden">
+      <section className="pt-4 pb-3 sm:hidden">
         <h1 className="sr-only">K-Tech — mobile phones, accessories, tea and more in Sri Lanka</h1>
-        <MobileSearch />
-        <TiltWallpaper className="mt-5">
+        <div className="px-4">
+          <MobileSearch />
+        </div>
+        {/* Full-width photo with every category on one page: the icons take
+            the lower three quarters, the top quarter shows the face. */}
+        <TiltWallpaper className="mt-3 pt-36 pb-4">
           <CategoryGrid
             categories={categories.data}
             loading={categories.isLoading}
-            className="px-3 pt-4 pb-3"
+            perPage={100}
+            className="px-3"
           />
         </TiltWallpaper>
       </section>
@@ -172,10 +177,7 @@ function Index() {
 
       {/* Trust bar: one moving line on phones and tablets, four columns on desktop */}
       <section className="border-b border-border bg-card">
-        <div
-          className="ks-marquee overflow-hidden py-3.5 lg:hidden"
-          aria-label="Why shop at K-Tech"
-        >
+        <div className="ks-marquee overflow-hidden py-2 lg:hidden" aria-label="Why shop at K-Tech">
           <ul className="ks-marquee-track flex w-max gap-8 pr-8">
             {[...TRUST, ...TRUST].map(({ icon: Icon, title, desc }, i) => (
               <li
@@ -183,10 +185,10 @@ function Index() {
                 aria-hidden={i >= TRUST.length ? true : undefined}
                 className="flex shrink-0 items-center gap-2.5"
               >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary">
-                  <Icon className="h-[18px] w-[18px]" />
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary">
+                  <Icon className="h-4 w-4" />
                 </span>
-                <span className="whitespace-nowrap text-sm">
+                <span className="whitespace-nowrap text-xs">
                   <span className="font-display text-foreground">{title}</span>
                   <span className="text-muted-foreground"> · {desc}</span>
                 </span>

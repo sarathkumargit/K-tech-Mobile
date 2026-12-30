@@ -6,6 +6,7 @@ import { qk } from "@/lib/query-keys";
 import { slugify } from "@/lib/site-config";
 import { readableError } from "@/lib/supabase";
 import { STARTER_CATEGORIES, categoryKind } from "@/lib/category-icons";
+import { LOCATION_LABEL, PHONE_LABEL, isListingCategory, listingContact } from "@/lib/listing";
 import { adminListCategories, createCategory } from "@/services/categoryService";
 import type { ProductInput } from "@/services/productService";
 import type { ProductRow, Spec } from "@/types/database";
@@ -23,6 +24,8 @@ type FormState = {
   brand: string;
   sku: string;
   condition: string;
+  phone: string; // services, classes, vehicles (saved as specifications)
+  location: string;
   specifications: Spec[];
   features: string;
   is_featured: boolean;
@@ -30,6 +33,7 @@ type FormState = {
 };
 
 function initialState(p?: ProductRow | null): FormState {
+  const contact = listingContact(p?.specifications ?? []);
   return {
     name: p?.name ?? "",
     slug: p?.slug ?? "",
@@ -43,7 +47,9 @@ function initialState(p?: ProductRow | null): FormState {
     brand: p?.brand ?? "",
     sku: p?.sku ?? "",
     condition: p?.condition ?? "",
-    specifications: p?.specifications ?? [],
+    specifications: contact.rest,
+    phone: contact.phone,
+    location: contact.location,
     features: (p?.features ?? []).join("\n"),
     is_featured: p?.is_featured ?? false,
     is_active: p?.is_active ?? true,
@@ -82,7 +88,6 @@ const KIND_HINTS: Record<string, KindHints> = {
     brand: "e.g. Toyota",
     showCondition: true,
     condition: "e.g. Brand new, Used, Reconditioned",
-    stock: "Usually 1.",
     specs: [
       ["Year", "2018"],
       ["Mileage", "45,000 km"],
@@ -92,7 +97,6 @@ const KIND_HINTS: Record<string, KindHints> = {
   services: {
     brand: "Optional",
     showCondition: false,
-    stock: "How many you can take on right now, e.g. 99. At 0 it shows as unavailable.",
     specs: [
       ["Time taken", "1 hour"],
       ["Warranty", "3 months"],
@@ -101,7 +105,6 @@ const KIND_HINTS: Record<string, KindHints> = {
   education: {
     brand: "Optional",
     showCondition: false,
-    stock: "Places left, e.g. 30.",
     specs: [
       ["Duration", "3 months"],
       ["Classes", "Weekends"],
@@ -131,15 +134,17 @@ const NEW_PREFIX = "new:";
 const CUSTOM = `${NEW_PREFIX}custom`;
 
 // Validates the form; returns the row to save or a list of problems.
-function toInput(f: FormState): { input?: ProductInput; errors: string[] } {
+// `listing`: a service, class or vehicle — price optional (0 shows "Contact
+// for price"), no stock to count, no "was" price.
+function toInput(f: FormState, listing: boolean): { input?: ProductInput; errors: string[] } {
   const errors: string[] = [];
-  const price = Number(f.price);
-  const compare = f.compare_price.trim() === "" ? null : Number(f.compare_price);
-  const stock = Number(f.stock_quantity);
+  const price = listing && f.price.trim() === "" ? 0 : Number(f.price);
+  const compare = listing || f.compare_price.trim() === "" ? null : Number(f.compare_price);
+  const stock = listing ? 1 : Number(f.stock_quantity);
   if (f.name.trim().length < 2) errors.push("Name is required.");
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(f.slug))
     errors.push("Slug can only use lowercase letters, numbers and dashes.");
-  if (f.price.trim() === "" || !Number.isFinite(price) || price < 0)
+  if ((!listing && f.price.trim() === "") || !Number.isFinite(price) || price < 0)
     errors.push("Price must be 0 or more.");
   if (compare !== null && (!Number.isFinite(compare) || compare < 0))
     errors.push("Compare price must be 0 or more.");
@@ -160,9 +165,11 @@ function toInput(f: FormState): { input?: ProductInput; errors: string[] } {
       brand: f.brand.trim() || null,
       sku: f.sku.trim() || null,
       condition: f.condition.trim() || null,
-      specifications: f.specifications
-        .map((s) => ({ label: s.label.trim(), value: s.value.trim() }))
-        .filter((s) => s.label && s.value),
+      specifications: [
+        { label: PHONE_LABEL, value: f.phone.trim() },
+        { label: LOCATION_LABEL, value: f.location.trim() },
+        ...f.specifications.map((s) => ({ label: s.label.trim(), value: s.value.trim() })),
+      ].filter((s) => s.label && s.value),
       features: f.features
         .split("\n")
         .map((x) => x.trim())
@@ -215,6 +222,7 @@ export function ProductForm({
       : STARTER_CATEGORIES.find((c) => `${NEW_PREFIX}${c.slug}` === f.category_id)
     : categoryOptions.find((c) => c.id === f.category_id);
   const hints = (chosen && KIND_HINTS[categoryKind(chosen)]) || PHONE_HINTS;
+  const listing = Boolean(chosen && isListingCategory(chosen));
 
   // Creates the picked new category, then returns its id.
   const resolveCategory = async (): Promise<string | null> => {
@@ -243,7 +251,7 @@ export function ProductForm({
     <form
       onSubmit={async (e) => {
         e.preventDefault();
-        const { input, errors: errs } = toInput(f);
+        const { input, errors: errs } = toInput(f, listing);
         setErrors(errs);
         if (!input) return;
         setCreatingCategory(true);
@@ -352,6 +360,28 @@ export function ProductForm({
               />
             </Field>
           )}
+          {(listing || f.phone || f.location) && (
+            <>
+              <Field label="Phone number" hint="Customers can tap it to call or WhatsApp.">
+                <input
+                  type="tel"
+                  inputMode="tel"
+                  value={f.phone}
+                  onChange={(e) => set("phone", e.target.value)}
+                  placeholder="e.g. 076 895 5680"
+                  className={inputCls}
+                />
+              </Field>
+              <Field label="Location" hint="Shown with a link to Google Maps.">
+                <input
+                  value={f.location}
+                  onChange={(e) => set("location", e.target.value)}
+                  placeholder="e.g. No. 90, Main Street, Madulkele"
+                  className={inputCls}
+                />
+              </Field>
+            </>
+          )}
           <Field
             label="Short description"
             hint="One line shown on product cards."
@@ -374,48 +404,67 @@ export function ProductForm({
         </div>
       </Panel>
 
-      <Panel title="Price & stock">
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Field label="Price">
+      {listing ? (
+        <Panel title="Price">
+          <Field
+            label="Price (optional)"
+            hint="Leave empty to show “Contact for price”. There is no stock or cart for this category."
+          >
             <input
-              required
               type="number"
               min="0"
               step="0.01"
               inputMode="decimal"
-              value={f.price}
+              value={f.price === "0" ? "" : f.price}
               onChange={(e) => set("price", e.target.value)}
               className={inputCls}
             />
           </Field>
-          <Field label="Compare-at price" hint="Optional 'was' price shown crossed out.">
-            <input
-              type="number"
-              min="0"
-              step="0.01"
-              inputMode="decimal"
-              value={f.compare_price}
-              onChange={(e) => set("compare_price", e.target.value)}
-              className={inputCls}
-            />
-          </Field>
-          <Field label="Stock quantity" hint={hints.stock}>
-            <input
-              required
-              type="number"
-              min="0"
-              step="1"
-              inputMode="numeric"
-              value={f.stock_quantity}
-              onChange={(e) => set("stock_quantity", e.target.value)}
-              className={inputCls}
-            />
-          </Field>
-        </div>
-        <p className="mt-3 text-xs text-muted-foreground">
-          Discounts with start and end dates are set up under <strong>Offers</strong>.
-        </p>
-      </Panel>
+        </Panel>
+      ) : (
+        <Panel title="Price & stock">
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Field label="Price">
+              <input
+                required
+                type="number"
+                min="0"
+                step="0.01"
+                inputMode="decimal"
+                value={f.price}
+                onChange={(e) => set("price", e.target.value)}
+                className={inputCls}
+              />
+            </Field>
+            <Field label="Compare-at price" hint="Optional 'was' price shown crossed out.">
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                inputMode="decimal"
+                value={f.compare_price}
+                onChange={(e) => set("compare_price", e.target.value)}
+                className={inputCls}
+              />
+            </Field>
+            <Field label="Stock quantity" hint={hints.stock}>
+              <input
+                required
+                type="number"
+                min="0"
+                step="1"
+                inputMode="numeric"
+                value={f.stock_quantity}
+                onChange={(e) => set("stock_quantity", e.target.value)}
+                className={inputCls}
+              />
+            </Field>
+          </div>
+          <p className="mt-3 text-xs text-muted-foreground">
+            Discounts with start and end dates are set up under <strong>Offers</strong>.
+          </p>
+        </Panel>
+      )}
 
       <Panel title="Specifications & highlights">
         <div className="space-y-2">
