@@ -124,13 +124,16 @@ export function Header() {
             </a>
           )}
 
-          <button
-            onClick={() => setSearchOpen((o) => !o)}
-            className="glass flex h-11 w-11 items-center justify-center rounded-full text-foreground transition-transform active:scale-95 md:hidden"
-            aria-label="Search"
-          >
-            <Search className="h-5 w-5" />
-          </button>
+          {/* The phone home page has its own search bar, so no button there. */}
+          {pathname !== "/" && (
+            <button
+              onClick={() => setSearchOpen((o) => !o)}
+              className="glass flex h-11 w-11 items-center justify-center rounded-full text-foreground transition-transform active:scale-95 md:hidden"
+              aria-label="Search"
+            >
+              <Search className="h-5 w-5" />
+            </button>
+          )}
 
           {/* Light / dark mode */}
           <button

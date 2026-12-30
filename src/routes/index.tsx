@@ -111,19 +111,14 @@ function Index() {
         <h1 className="sr-only">K-Tech — mobile phones, accessories, tea and more in Sri Lanka</h1>
         {/* The photo fills the whole first screen: it starts under the header
             (pulled up by the header's height, 4.5rem) and runs down behind the
-            bottom tab bar. The search bar sits at the top, the categories at
-            the bottom, and the face shows in between. */}
+            bottom tab bar. Search at the top, the person in the middle, the
+            frosted category panel at the bottom. */}
         <TiltWallpaper className="-mt-[4.5rem] flex min-h-svh flex-col pt-[5.25rem] pb-28">
           <div className="px-4">
             <MobileSearch />
           </div>
-          <div className="mt-auto pt-40">
-            <CategoryGrid
-              categories={categories.data}
-              loading={categories.isLoading}
-              perPage={100}
-              className="px-3"
-            />
+          <div className="mt-auto px-3 pt-56">
+            <CategoryGrid categories={categories.data} loading={categories.isLoading} />
           </div>
         </TiltWallpaper>
       </section>

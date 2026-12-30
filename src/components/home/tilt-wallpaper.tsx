@@ -2,11 +2,14 @@
 // tilts, like the iPhone's Perspective Zoom.
 //
 // How it works:
-// * The photo (src/assets/home-person.webp) fills the area behind the icons.
-//   When the phone tilts it slides a little while the icons stay still, and
-//   that difference reads as depth.
-// * The photo is drawn a little larger than the area (by the distance it can
-//   move), so tilting never shows an edge.
+// * Two layers: a soft, blurred copy of the picture fills the whole screen
+//   (home-backdrop.webp, a tiny 64 px image, so it costs almost nothing),
+//   and the picture itself (home-person.webp) sits on top at screen width,
+//   its top and bottom faded into the backdrop. When the phone tilts the
+//   picture slides a little while the backdrop and icons stay still, and that
+//   difference reads as depth.
+// * The picture is drawn a little wider than the screen (by the distance it
+//   can move), so tilting never shows a side edge.
 // * Always on, with no button. Where the movement comes from, in order:
 //   1. the tilt sensor (gyroscope), on most phones;
 //   2. the accelerometer, on cheaper Android phones that have no gyroscope;
@@ -22,6 +25,7 @@
 // * Still for people who turned on "Reduce motion" / "Remove animations".
 import { useEffect, useRef, type ReactNode } from "react";
 import personPhoto from "@/assets/home-person.webp";
+import backdropPhoto from "@/assets/home-backdrop.webp";
 import { cn } from "@/lib/utils";
 
 const SHIFT_PX = 16; // how far the photo moves at full tilt
@@ -46,7 +50,6 @@ export function TiltWallpaper({
 }) {
   const panel = useRef<HTMLDivElement>(null);
   const layer = useRef<HTMLDivElement>(null);
-
   useEffect(() => {
     const el = panel.current;
     if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -55,6 +58,7 @@ export function TiltWallpaper({
     const current = { x: 0, y: 0 };
     let base: { side: number; front: number } | null = null;
     let lastReading = 0; // time of the last sensor reading
+    let gyroscope = false; // true once the gyroscope has given a reading
     let visible = true;
     let frame = 0;
 
@@ -81,7 +85,6 @@ export function TiltWallpaper({
     };
     // 2. Accelerometer only (no gyroscope): work the tilt out from the
     // direction of gravity. Ignored once the gyroscope has given a reading.
-    let gyroscope = false;
     const onMotion = (e: DeviceMotionEvent) => {
       if (gyroscope) return;
       const g = e.accelerationIncludingGravity;
@@ -180,14 +183,21 @@ export function TiltWallpaper({
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
       >
-        <div ref={layer} className="absolute -inset-4 will-change-transform">
+        <img
+          src={backdropPhoto}
+          alt=""
+          width={64}
+          height={88}
+          className="absolute inset-0 h-full w-full scale-110 object-cover blur-md"
+        />
+        <div ref={layer} className="absolute -inset-x-4 top-20 will-change-transform">
           <img
             src={personPhoto}
             alt=""
             width={828}
             height={1142}
             decoding="async"
-            className="h-full w-full object-cover object-top"
+            className="h-auto w-full [mask-image:linear-gradient(to_bottom,transparent,#000_8%,#000_80%,transparent)]"
           />
         </div>
       </div>
