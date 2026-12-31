@@ -2,32 +2,31 @@
 // in 3D as the phone tilts, like the iPhone's Perspective Zoom.
 //
 // How it works:
-// * Three things move, each differently, and the difference reads as depth:
-//   1. the mint background with its soft blobs slides the opposite way to
-//      the tilt (data-depth below zero);
-//   2. the boy (src/assets/home-person.webp, background cut out) slides with
-//      the tilt and turns towards it in 3D (data-depth, data-turn);
-//   3. a ring of 3D shopping icons circles around him. Icons at the back of
-//      the ring pass behind him, smaller and fainter; icons at the front pass
-//      in front of him, bigger. Tilting the phone tips the whole ring and
-//      shifts the front icons more than the back ones, like a real ring of
-//      objects seen from a slightly different angle.
+// * Several layers move by different amounts, and that difference reads as
+//   depth. Back to front:
+//   1. the mint background with its soft blobs, which slides the opposite way
+//      to the tilt (data-depth below zero);
+//   2. small far bubbles (CSS, .k-bubble in styles.css);
+//   3. the boy (src/assets/home-person.webp, background cut out), who slides
+//      with the tilt and turns towards it in 3D (data-depth, data-turn);
+//   4. a ring of 3D shopping icons circling him. Icons at the back of the
+//      ring pass behind him, smaller and fainter; icons at the front pass in
+//      front of him, bigger. Tilting tips the whole ring;
+//   5. big near bubbles, which move the most.
 // * The icons are 3D Fluent Emoji (Microsoft, MIT licence) from
 //   src/assets/home-icons, about 5 KB each.
-// * Always on, with no button and nothing shown on screen. Where the tilt
-//   comes from, in order:
-//   1. the tilt sensor (gyroscope), on most phones;
-//   2. the accelerometer, on cheaper Android phones that have no gyroscope;
-//   3. a slow automatic sway, when there is no sensor reading at all (a
-//      computer, or an iPhone that hasn't allowed motion yet).
-// * Phones only send motion to secure (https) pages, so the tilt works on the
-//   live site but not when testing from a computer over Wi-Fi (http://192…).
-// * iPhones only share motion after the visitor allows it, and Apple only lets
-//   a site ask during a tap. So if no reading has arrived after a moment, the
-//   first touch anywhere on the page asks once. (iPhones send no "click" for a
-//   tap on an empty part of the page, so the ask listens for the end of a
-//   touch too.) Until then, or if they say no, the scene sways on its own.
-//   Android sends readings straight away and is never asked.
+// * Always on, with no button, nothing shown on screen and no permission box.
+//   Where the tilt comes from:
+//   1. Android phones: the tilt sensor (gyroscope), or the accelerometer on
+//      phones without one. Readings arrive without asking.
+//   2. iPhones: Apple only shares motion with a website after the visitor
+//      allows it in a pop-up, and this page never asks. Instead the scene
+//      follows the visitor's finger as it moves on the screen (and the mouse
+//      on a computer).
+//   3. Otherwise, or when the finger lifts: a slow automatic sway, so the
+//      scene is always gently moving in 3D.
+// * Phones only send motion to secure (https) pages, so the sensor tilt works
+//   on the live site but not when testing from a computer over Wi-Fi.
 // * The sensor is jittery, so the movement eases towards each new reading, and
 //   the "straight" position slowly follows how the phone is being held.
 // * Only transforms change, and nothing runs while the scene is off screen,
@@ -45,12 +44,12 @@ import handbagIcon from "@/assets/home-icons/handbag.webp";
 import parcelIcon from "@/assets/home-icons/parcel.webp";
 import { cn } from "@/lib/utils";
 
-const MAX_DEG = 14; // degrees of tilt for full movement
+const MAX_DEG = 10; // degrees of tilt for full movement
 const EASE = 0.12; // smoothing: share of the remaining distance covered each frame
 // How fast "straight" follows the way the phone is held. Kept slow, so a tilt
 // you hold stays visible for a few seconds instead of drifting back at once.
 const RECENTRE = 0.004;
-const SWAY = 0.55; // strength of the automatic sway (1 = full tilt)
+const SWAY = 0.75; // strength of the automatic sway (1 = full tilt)
 
 // The ring of icons around the boy.
 const ICONS = [cardIcon, bagsIcon, coinIcon, giftIcon, cartIcon, parcelIcon, handbagIcon];
@@ -59,10 +58,18 @@ const LAP_SECONDS = 22; // time for one full circle
 const RING_TIP = 0.3; // how flat the ring looks: height / width
 const RING_LEAN = -10; // degrees the ring leans when the phone is held straight
 
-type OrientationEventWithPermission = typeof DeviceOrientationEvent & {
-  requestPermission?: () => Promise<"granted" | "denied">;
-};
-const DECLINED_KEY = "ktech:tilt-declined";
+// Bubbles: x / y = centre in % of the scene, size in px.
+type Bubble = { x: number; y: number; size: number };
+const FAR_BUBBLES: Bubble[] = [
+  { x: 22, y: 17, size: 46 },
+  { x: 74, y: 15, size: 26 },
+  { x: 92, y: 26, size: 34 },
+  { x: 6, y: 30, size: 22 },
+];
+const NEAR_BUBBLES: Bubble[] = [
+  { x: 95, y: 12, size: 120 },
+  { x: 2, y: 41, size: 110 },
+];
 
 const clamp = (v: number) => Math.max(-1, Math.min(1, v));
 const round = (v: number) => Math.round(v * 10) / 10;
@@ -137,6 +144,7 @@ export function TiltWallpaper({
     let base: { side: number; front: number } | null = null;
     let lastReading = 0; // time of the last sensor reading
     let gyroscope = false; // true once the gyroscope has given a reading
+    let lastFinger = 0; // time the finger (or mouse) last moved
     let visible = true;
     let frame = 0;
     let lapStart = 0;
@@ -159,6 +167,7 @@ export function TiltWallpaper({
     // 1. Gyroscope-based orientation.
     const onOrientation = (e: DeviceOrientationEvent) => {
       if (e.beta == null || e.gamma == null) return;
+      if (!gyroscope) base = null; // start fresh from the gyroscope's own angles
       gyroscope = true;
       fromTilt(e.gamma, e.beta);
     };
@@ -176,8 +185,11 @@ export function TiltWallpaper({
     const draw = (now: number) => {
       frame = 0;
       if (!lapStart) lapStart = now;
-      // 3. No reading yet, or none for a while: sway slowly on our own.
-      if (!lastReading || now - lastReading > 1500) {
+      // No sensor reading for a while and no finger on the screen: sway
+      // slowly on our own.
+      const sensor = lastReading && now - lastReading < 1500;
+      const finger = lastFinger && now - lastFinger < 2500;
+      if (!sensor && !finger) {
         const t = now / 1000;
         target.x = Math.sin(t * 0.45) * SWAY;
         target.y = Math.sin(t * 0.31 + 1) * SWAY * 0.7;
@@ -186,14 +198,16 @@ export function TiltWallpaper({
       current.y += (target.y - current.y) * EASE;
       for (const layer of layers) {
         const x = round(-current.x * layer.depth);
-        const y = round(-current.y * layer.depth);
+        // The boy moves less up and down, so his head stays clear of the
+        // search bar.
+        const y = round(-current.y * layer.depth * (layer.turn ? 0.55 : 1));
         let transform = `translate3d(${x}px, ${y}px, 0)`;
         if (layer.turn) {
           // Turn towards the tilt, seen with perspective: the near side grows
           // and the far side shrinks, like a real object.
           const ry = round(current.x * layer.turn);
           const rx = round(-current.y * layer.turn * 0.7);
-          transform = `perspective(600px) ${transform} rotateX(${rx}deg) rotateY(${ry}deg)`;
+          transform = `perspective(500px) ${transform} rotateX(${rx}deg) rotateY(${ry}deg)`;
         }
         // Only touch the page when the position really changed.
         if (transform !== layer.shown) {
@@ -229,49 +243,33 @@ export function TiltWallpaper({
     seen.observe(el);
     window.addEventListener("resize", measure);
 
-    const listen = () => {
-      window.addEventListener("deviceorientation", onOrientation);
-      window.addEventListener("devicemotion", onMotion);
-    };
-    listen(); // Android sends readings without asking
+    window.addEventListener("deviceorientation", onOrientation);
+    window.addEventListener("devicemotion", onMotion);
 
-    // iPhone: no readings until allowed, and Apple only lets a site ask during
-    // a tap. So if nothing has arrived after a moment, ask on the first touch.
-    const DOE = window.DeviceOrientationEvent as OrientationEventWithPermission | undefined;
-    let declined = false;
-    try {
-      declined = localStorage.getItem(DECLINED_KEY) === "1";
-    } catch {
-      // storage blocked: ask again next visit
-    }
-    const stopAsking = () => {
-      document.removeEventListener("touchend", askOnTap, true);
-      document.removeEventListener("click", askOnTap, true);
+    // iPhone and computers: follow the finger / mouse. The finger tilts by how
+    // far it has moved since it touched down; vertical swipes still scroll.
+    let touchStart: { x: number; y: number; tx: number; ty: number } | null = null;
+    const onTouchStart = (e: TouchEvent) => {
+      const t = e.touches[0];
+      if (t) touchStart = { x: t.clientX, y: t.clientY, tx: current.x, ty: current.y };
     };
-    const askOnTap = () => {
-      stopAsking();
-      if (lastReading) return; // readings arrived meanwhile: nothing to ask
-      DOE?.requestPermission?.()
-        .then((answer) => {
-          if (answer === "granted") listen();
-          else {
-            try {
-              localStorage.setItem(DECLINED_KEY, "1");
-            } catch {
-              // storage blocked: asks again next visit
-            }
-          }
-        })
-        .catch(() => {
-          // no answer: keep swaying
-        });
+    const onTouchMove = (e: TouchEvent) => {
+      const t = e.touches[0];
+      if (!t || !touchStart || (lastReading && performance.now() - lastReading < 1500)) return;
+      target.x = clamp(touchStart.tx - (t.clientX - touchStart.x) / 110);
+      target.y = clamp(touchStart.ty - (t.clientY - touchStart.y) / 160);
+      lastFinger = performance.now();
     };
-    const askTimer = window.setTimeout(() => {
-      if (!lastReading && !declined && typeof DOE?.requestPermission === "function") {
-        document.addEventListener("touchend", askOnTap, true);
-        document.addEventListener("click", askOnTap, true);
-      }
-    }, 1000);
+    const onMouseMove = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") return;
+      const box = el.getBoundingClientRect();
+      target.x = clamp(-((e.clientX - box.left) / box.width - 0.5) * 2);
+      target.y = clamp(-((e.clientY - box.top) / Math.min(box.height, 700) - 0.5) * 2);
+      lastFinger = performance.now();
+    };
+    el.addEventListener("touchstart", onTouchStart, { passive: true });
+    el.addEventListener("touchmove", onTouchMove, { passive: true });
+    el.addEventListener("pointermove", onMouseMove);
     start();
 
     return () => {
@@ -279,8 +277,9 @@ export function TiltWallpaper({
       window.removeEventListener("devicemotion", onMotion);
       window.removeEventListener("load", onLoaded);
       window.removeEventListener("resize", measure);
-      stopAsking();
-      clearTimeout(askTimer);
+      el.removeEventListener("touchstart", onTouchStart);
+      el.removeEventListener("touchmove", onTouchMove);
+      el.removeEventListener("pointermove", onMouseMove);
       seen.disconnect();
       if (frame) cancelAnimationFrame(frame);
     };
@@ -295,13 +294,14 @@ export function TiltWallpaper({
         {/* Background blobs: a little larger than the screen, so they can
             slide against the tilt without showing an edge. */}
         <div data-depth="-18" className="k-home-bg absolute -inset-8 will-change-transform" />
+        <BubbleLayer bubbles={FAR_BUBBLES} depth={12} />
         {/* The boy: under the search bar, his hands just above the categories.
             Turns around his feet, so his head swings the most. The photo's
             shoulders are cut off at its sides, so an oval fade softens those
             edges and the bottom. */}
         <div
-          data-depth="26"
-          data-turn="18"
+          data-depth="36"
+          data-turn="24"
           className="absolute inset-x-0 top-[10rem] z-10 flex origin-bottom justify-center will-change-transform"
         >
           <img
@@ -334,8 +334,40 @@ export function TiltWallpaper({
             />
           ))}
         </div>
+        <BubbleLayer bubbles={NEAR_BUBBLES} depth={54} front />
       </div>
       {children}
+    </div>
+  );
+}
+
+function BubbleLayer({
+  bubbles,
+  depth,
+  front = false,
+}: {
+  bubbles: Bubble[];
+  depth: number;
+  front?: boolean;
+}) {
+  return (
+    <div
+      data-depth={depth}
+      className={cn("absolute inset-0 will-change-transform", front && "z-30")}
+    >
+      {bubbles.map((b, i) => (
+        <span
+          key={i}
+          className="k-bubble absolute rounded-full"
+          style={{
+            left: `${b.x}%`,
+            top: `${b.y}%`,
+            width: b.size,
+            height: b.size,
+            transform: "translate(-50%, -50%)",
+          }}
+        />
+      ))}
     </div>
   );
 }
