@@ -1,19 +1,17 @@
 import { Link } from "@tanstack/react-router";
-import LOGO from "@/assets/logo.jpg";
+import LOGO from "@/assets/logo.webp";
 import { Download, MessageCircle, Wrench } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useRepair } from "@/components/repair/repair-context";
 import { useSiteSettings } from "@/hooks/use-site-settings";
 import { isSupabaseConfigured } from "@/lib/supabase";
-import { qk } from "@/lib/query-keys";
 import { whatsappLink } from "@/lib/site-config";
-import { getCategories } from "@/services/categoryService";
+import { categoriesQuery } from "@/services/categoryService";
 
 export function Footer() {
   const { settings } = useSiteSettings();
   const categories = useQuery({
-    queryKey: qk.categories,
-    queryFn: getCategories,
+    ...categoriesQuery,
     enabled: isSupabaseConfigured,
   });
   const whatsapp = whatsappLink(settings?.whatsapp_number);

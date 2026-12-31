@@ -13,11 +13,12 @@ import { StoreSchema } from "@/components/seo/store-schema";
 import { CategoryGrid, MobileSearch } from "@/components/home/mobile-home";
 import { ProductShelves, ProductShelvesSkeleton } from "@/components/home/product-shelves";
 import { TiltWallpaper } from "@/components/home/tilt-wallpaper";
+import HOME_PERSON from "@/assets/home-person.webp";
 import { OFFERS_ICON, categoryIconSrc } from "@/lib/category-icons";
 import { HERO_IMAGE } from "@/lib/hero-image";
 import { PAGES, SITE_ALT_NAMES, SITE_NAME, SITE_URL, absoluteUrl, jsonLd, seo } from "@/lib/seo";
 import { qk } from "@/lib/query-keys";
-import { getCategories } from "@/services/categoryService";
+import { categoriesQuery } from "@/services/categoryService";
 import {
   getFeaturedProducts,
   getOfferProducts,
@@ -60,6 +61,11 @@ export const Route = createFileRoute("/")({
     const page = seo({ ...PAGES["/"], path: "/" });
     return {
       ...page,
+      // Phones: fetch the boy's photo straight away, alongside the code.
+      links: [
+        ...page.links,
+        { rel: "preload", href: HOME_PERSON, as: "image", media: "(max-width: 639px)" },
+      ],
       scripts: [
         jsonLd({
           "@context": "https://schema.org",
@@ -89,7 +95,7 @@ function Index() {
   const { open: openRepair } = useRepair();
   const { settings } = useSiteSettings();
 
-  const categories = useQuery({ queryKey: qk.categories, queryFn: getCategories });
+  const categories = useQuery(categoriesQuery);
   const isDesktop = useIsDesktop();
   const featured = useQuery({
     queryKey: qk.featured,

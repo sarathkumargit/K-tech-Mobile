@@ -133,7 +133,6 @@ function CategoryTile({ tile, wide }: { tile: Tile; wide?: boolean }) {
               alt=""
               width={48}
               height={48}
-              loading="lazy"
               decoding="async"
               className="h-12 w-12"
             />

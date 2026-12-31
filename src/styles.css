@@ -294,7 +294,7 @@
 }
 
 /* Phone home scene (see components/home/tilt-wallpaper.tsx): a soft mint
-   background with two large blobs, and the bubbles that float in front. */
+   background with two large blobs behind the floating icons. */
 .k-home-bg {
   background:
     radial-gradient(55% 32% at 100% 12%, rgb(176 238 211 / 0.9), transparent 70%),
@@ -308,36 +308,26 @@
     radial-gradient(65% 40% at 0% 42%, rgb(30 95 75 / 0.5), transparent 70%),
     linear-gradient(180deg, #08130f 0%, #06100d 60%, #070b12 100%);
 }
-/* Clear soap bubble: a bright highlight, see-through middle, faint rainbow rim. */
-.k-bubble {
-  border: 1px solid rgb(255 255 255 / 0.7);
-  background:
-    radial-gradient(circle at 30% 26%, rgb(255 255 255 / 0.95) 0 5%, transparent 11%),
-    radial-gradient(circle at 70% 78%, rgb(255 255 255 / 0.55) 0 3%, transparent 8%),
-    radial-gradient(
-      circle,
-      rgb(255 255 255 / 0.06) 52%,
-      rgb(180 240 220 / 0.45) 72%,
-      rgb(255 255 255 / 0.9) 100%
-    );
-  box-shadow:
-    inset -8px -10px 18px rgb(120 190 255 / 0.35),
-    inset 8px 8px 16px rgb(255 170 230 / 0.28),
-    0 6px 16px -8px rgb(40 120 100 / 0.25);
+/* Floating shopping icons: a slow bob up and down with a slight sway. */
+@keyframes k-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(0, -9px, 0) rotate(4deg);
+  }
 }
-/* Solid mint ball with a soft shine. */
-.k-sphere {
-  background: radial-gradient(
-    circle at 32% 28%,
-    #f4fffa 0 7%,
-    #b2f1d4 30%,
-    #6ed9ac 72%,
-    #4cc394 100%
-  );
-  box-shadow: 0 8px 18px -8px rgb(40 140 100 / 0.45);
+.k-float {
+  animation: k-float 6s ease-in-out infinite;
 }
-.dark .k-bubble {
-  opacity: 0.6;
+@media (prefers-reduced-motion: reduce) {
+  .k-float {
+    animation: none;
+  }
+}
+.dark .k-float {
+  opacity: 0.85;
 }
 
 /* Trust bar on phones: one line that keeps moving to the right.

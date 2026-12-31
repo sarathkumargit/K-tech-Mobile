@@ -1,4 +1,6 @@
+import { queryOptions } from "@tanstack/react-query";
 import { getSupabase } from "@/lib/supabase";
+import { qk } from "@/lib/query-keys";
 import type { CategoryRow, Database } from "@/types/database";
 import { unwrap } from "./_shared";
 
@@ -16,6 +18,37 @@ export function getCategories() {
       .order("name"),
   );
 }
+
+// The customer category list for useQuery. Returning visitors see last
+// visit's list straight away (kept on their device) while a fresh one loads
+// in the background, so the home page tiles don't wait for the network.
+const KEPT_CATEGORIES = "ktech:categories";
+
+function keptCategories(): Category[] | undefined {
+  if (typeof window === "undefined") return undefined;
+  try {
+    const raw = localStorage.getItem(KEPT_CATEGORIES);
+    const list: unknown = raw ? JSON.parse(raw) : null;
+    return Array.isArray(list) && list.length ? (list as Category[]) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export const categoriesQuery = queryOptions({
+  queryKey: qk.categories,
+  queryFn: async () => {
+    const list = await getCategories();
+    try {
+      localStorage.setItem(KEPT_CATEGORIES, JSON.stringify(list));
+    } catch {
+      // storage full or blocked: just not kept for next time
+    }
+    return list;
+  },
+  initialData: keptCategories,
+  initialDataUpdatedAt: 0, // always counts as old, so a fresh list is fetched
+});
 
 // ---------- admin ----------
 export function adminListCategories() {

@@ -126,10 +126,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         : []),
       // Bundled hero: preload it so the browser fetches it in parallel with JS.
       // External hero (legacy fallback): preconnect to cut the cold-start penalty.
+      // Only on computers and tablets, the screens that show it (phones show
+      // the boy instead, preloaded by the home page).
       ...(heroOrigin
         ? [{ rel: "preconnect", href: heroOrigin }]
         : HERO_IMAGE
-          ? [{ rel: "preload", href: HERO_IMAGE, as: "image" }]
+          ? [{ rel: "preload", href: HERO_IMAGE, as: "image", media: "(min-width: 640px)" }]
           : []),
       {
         rel: "preload",

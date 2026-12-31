@@ -7,7 +7,7 @@ import { ProductCard, ProductGridSkeleton } from "@/components/product/product-c
 import { EmptyState, ErrorState } from "@/components/common/states";
 import { qk } from "@/lib/query-keys";
 import { cn } from "@/lib/utils";
-import { getCategories } from "@/services/categoryService";
+import { categoriesQuery } from "@/services/categoryService";
 import { getProducts, type ProductSort } from "@/services/productService";
 import { PAGES, seo } from "@/lib/seo";
 
@@ -45,7 +45,7 @@ function ShopPage() {
     return () => clearTimeout(t);
   }, [searchBox, search, navigate]);
 
-  const categories = useQuery({ queryKey: qk.categories, queryFn: getCategories });
+  const categories = useQuery(categoriesQuery);
   const offersOnly = category === "offers";
   const filters = {
     ...(offersOnly ? { offersOnly: true } : category ? { categorySlug: category } : {}),

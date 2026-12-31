@@ -21,7 +21,7 @@ import { cn } from "@/lib/utils";
 import { useSiteSettings } from "@/hooks/use-site-settings";
 import { whatsappLink } from "@/lib/site-config";
 import { useTheme } from "@/lib/theme";
-import LOGO from "@/assets/logo.jpg";
+import LOGO from "@/assets/logo.webp";
 
 const navLinks = [
   { to: "/", label: "Home" },
@@ -66,7 +66,13 @@ export function Header() {
     <header className="sticky top-0 z-50 px-3 pt-2 sm:px-4 lg:px-6">
       <div className="glass glass-bar mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 rounded-[28px] pr-2.5 pl-3 sm:pr-3 sm:pl-4">
         <Link to="/" className="flex shrink-0 items-center gap-2">
-          <img src={LOGO} alt="K-Tech" className="h-10 w-10 rounded-full object-cover shadow-sm" />
+          <img
+            src={LOGO}
+            alt="K-Tech"
+            width={40}
+            height={40}
+            className="h-10 w-10 rounded-full object-cover shadow-sm"
+          />
           <span className="font-display text-2xl font-extrabold tracking-tight text-foreground">
             K-TECH
           </span>
