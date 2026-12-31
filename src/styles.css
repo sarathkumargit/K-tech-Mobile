@@ -294,7 +294,7 @@
 }
 
 /* Phone home scene (see components/home/tilt-wallpaper.tsx): a soft mint
-   background with two large blobs behind the floating icons. */
+   background with large blobs, on a layer that slides with the tilt. */
 .k-home-bg {
   background:
     radial-gradient(55% 32% at 100% 12%, rgb(176 238 211 / 0.9), transparent 70%),
@@ -308,26 +308,12 @@
     radial-gradient(65% 40% at 0% 42%, rgb(30 95 75 / 0.5), transparent 70%),
     linear-gradient(180deg, #08130f 0%, #06100d 60%, #070b12 100%);
 }
-/* Floating shopping icons: a slow bob up and down with a slight sway. */
-@keyframes k-float {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) rotate(0deg);
-  }
-  50% {
-    transform: translate3d(0, -9px, 0) rotate(4deg);
-  }
+/* The scene's plain base colour, under the moving blobs layer. */
+.k-home-base {
+  background-color: #e8f8f0;
 }
-.k-float {
-  animation: k-float 6s ease-in-out infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .k-float {
-    animation: none;
-  }
-}
-.dark .k-float {
-  opacity: 0.85;
+.dark .k-home-base {
+  background-color: #07100d;
 }
 
 /* Trust bar on phones: one line that keeps moving to the right.

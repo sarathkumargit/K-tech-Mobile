@@ -2,17 +2,19 @@
 // in 3D as the phone tilts, like the iPhone's Perspective Zoom.
 //
 // How it works:
-// * Layers, back to front: a soft mint background with large blobs (still),
-//   small far shopping icons, the boy (src/assets/home-person.webp, background
-//   cut out), and big near shopping icons (card, bags, cart, gift…). When the phone tilts each layer slides by a
-//   different amount (its data-depth, in pixels at full tilt), and that
-//   difference is what reads as depth. The boy also turns a little in 3D
-//   (data-turn, in degrees at full tilt), so he looks like a real figure
-//   standing in the scene rather than a flat sticker.
+// * Three things move, each differently, and the difference reads as depth:
+//   1. the mint background with its soft blobs slides the opposite way to
+//      the tilt (data-depth below zero);
+//   2. the boy (src/assets/home-person.webp, background cut out) slides with
+//      the tilt and turns towards it in 3D (data-depth, data-turn);
+//   3. a ring of 3D shopping icons circles around him. Icons at the back of
+//      the ring pass behind him, smaller and fainter; icons at the front pass
+//      in front of him, bigger. Tilting the phone tips the whole ring and
+//      shifts the front icons more than the back ones, like a real ring of
+//      objects seen from a slightly different angle.
 // * The icons are 3D Fluent Emoji (Microsoft, MIT licence) from
-//   src/assets/home-icons, about 5 KB each. Each also bobs gently on its own
-//   (.k-float in styles.css), so the scene feels alive even when held still.
-// * Always on, with no button and nothing shown on screen. Where the movement
+//   src/assets/home-icons, about 5 KB each.
+// * Always on, with no button and nothing shown on screen. Where the tilt
 //   comes from, in order:
 //   1. the tilt sensor (gyroscope), on most phones;
 //   2. the accelerometer, on cheaper Android phones that have no gyroscope;
@@ -21,15 +23,17 @@
 // * Phones only send motion to secure (https) pages, so the tilt works on the
 //   live site but not when testing from a computer over Wi-Fi (http://192…).
 // * iPhones only share motion after the visitor allows it, and Apple only lets
-//   a site ask after a tap. So if no reading has arrived after a moment, the
-//   first tap anywhere on the page asks once; until then (or if they say no)
-//   the scene sways on its own. Android sends readings straight away and is
-//   never asked.
+//   a site ask during a tap. So if no reading has arrived after a moment, the
+//   first touch anywhere on the page asks once. (iPhones send no "click" for a
+//   tap on an empty part of the page, so the ask listens for the end of a
+//   touch too.) Until then, or if they say no, the scene sways on its own.
+//   Android sends readings straight away and is never asked.
 // * The sensor is jittery, so the movement eases towards each new reading, and
 //   the "straight" position slowly follows how the phone is being held.
-// * Only transforms change (and only when the position really moved), and
-//   nothing runs while the scene is off screen, so scrolling stays smooth.
-// * Still for people who turned on "Reduce motion" / "Remove animations".
+// * Only transforms change, and nothing runs while the scene is off screen,
+//   so scrolling stays smooth.
+// * Still (icons parked around him) for people who turned on "Reduce motion"
+//   / "Remove animations".
 import { useEffect, useRef, type ReactNode } from "react";
 import personPhoto from "@/assets/home-person.webp";
 import bagsIcon from "@/assets/home-icons/bags.webp";
@@ -48,29 +52,20 @@ const EASE = 0.12; // smoothing: share of the remaining distance covered each fr
 const RECENTRE = 0.004;
 const SWAY = 0.55; // strength of the automatic sway (1 = full tilt)
 
+// The ring of icons around the boy.
+const ICONS = [cardIcon, bagsIcon, coinIcon, giftIcon, cartIcon, parcelIcon, handbagIcon];
+const ICON_SIZE = 64; // px at the middle of the ring; front icons grow, back ones shrink
+const LAP_SECONDS = 22; // time for one full circle
+const RING_TIP = 0.3; // how flat the ring looks: height / width
+const RING_LEAN = -10; // degrees the ring leans when the phone is held straight
+
 type OrientationEventWithPermission = typeof DeviceOrientationEvent & {
   requestPermission?: () => Promise<"granted" | "denied">;
 };
 const DECLINED_KEY = "ktech:tilt-declined";
 
 const clamp = (v: number) => Math.max(-1, Math.min(1, v));
-
-// Floating shopping icons: x / y = centre in % of the scene, size in px,
-// turn = how much the icon is rotated, in degrees. Placed around the boy, not
-// over his face; the lowest ones sit behind the frosted category panel and
-// show through it softly.
-type FloatIcon = { src: string; x: number; y: number; size: number; turn: number };
-const FAR_ICONS: FloatIcon[] = [
-  { src: coinIcon, x: 80, y: 19, size: 46, turn: -14 },
-  { src: parcelIcon, x: 16, y: 20, size: 54, turn: 10 },
-  { src: handbagIcon, x: 95, y: 40, size: 48, turn: 12 },
-];
-const NEAR_ICONS: FloatIcon[] = [
-  { src: cardIcon, x: 86, y: 29, size: 96, turn: 18 },
-  { src: bagsIcon, x: 10, y: 33, size: 100, turn: -10 },
-  { src: giftIcon, x: 85, y: 45, size: 84, turn: 10 },
-  { src: cartIcon, x: 13, y: 46, size: 88, turn: -8 },
-];
+const round = (v: number) => Math.round(v * 10) / 10;
 
 export function TiltWallpaper({
   children,
@@ -80,10 +75,56 @@ export function TiltWallpaper({
   className?: string;
 }) {
   const scene = useRef<HTMLDivElement>(null);
+  const ring = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const el = scene.current;
-    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const ringEl = ring.current;
+    if (!el || !ringEl) return;
+
+    const icons = Array.from(ringEl.children) as HTMLElement[];
+    // Where the ring sits and how wide it is, measured from the page.
+    let radius = 150;
+    const measure = () => {
+      radius = Math.min(ringEl.parentElement?.clientWidth ?? 360, 460) * 0.41;
+    };
+    measure();
+
+    // Draws the ring for a given lap position (0…1) and tilt (-1…1 each way).
+    const shownZ: string[] = [];
+    const drawRing = (lap: number, tiltX: number, tiltY: number) => {
+      const rx = radius;
+      const ry = radius * (RING_TIP + tiltY * 0.22); // tip the ring forward / back
+      const lean = ((RING_LEAN + tiltX * 14) * Math.PI) / 180; // and sideways
+      const cosL = Math.cos(lean);
+      const sinL = Math.sin(lean);
+      icons.forEach((icon, i) => {
+        const a = (lap + i / icons.length) * Math.PI * 2;
+        const ox = Math.cos(a) * rx;
+        const oy = Math.sin(a) * ry;
+        const front = (Math.sin(a) + 1) / 2; // 0 at the back of the ring, 1 at the front
+        // Front icons are nearer, so the tilt shifts them more.
+        const shift = 10 + front * 34;
+        const x = ox * cosL - oy * sinL - tiltX * shift;
+        const y = ox * sinL + oy * cosL - tiltY * shift;
+        const scale = 0.62 + front * 0.6;
+        const spin = Math.cos(a) * 16;
+        icon.style.transform = `translate3d(${round(x)}px, ${round(y)}px, 0) translate(-50%, -50%) scale(${Math.round(scale * 100) / 100}) rotate(${round(spin)}deg)`;
+        icon.style.opacity = String(round(0.7 + front * 0.3));
+        // In front of the boy (z 20) or behind him (z 5).
+        const z = Math.sin(a) > 0 ? "20" : "5";
+        if (shownZ[i] !== z) {
+          icon.style.zIndex = z;
+          shownZ[i] = z;
+        }
+      });
+    };
+
+    // Reduce motion: park the icons around him once, nothing moves.
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      drawRing(0.06, 0, 0);
+      return;
+    }
 
     const layers = Array.from(el.querySelectorAll<HTMLElement>("[data-depth]")).map((node) => ({
       node,
@@ -98,6 +139,8 @@ export function TiltWallpaper({
     let gyroscope = false; // true once the gyroscope has given a reading
     let visible = true;
     let frame = 0;
+    let lapStart = 0;
+    const lapAt = 0.06; // start where the icons were parked
 
     // A new tilt reading in degrees: left-right (side) and forward-back (front).
     const fromTilt = (side: number, front: number) => {
@@ -111,7 +154,6 @@ export function TiltWallpaper({
       target.x = clamp((side - base.side) / MAX_DEG);
       target.y = clamp((front - base.front) / MAX_DEG);
       lastReading = performance.now();
-      kick();
     };
 
     // 1. Gyroscope-based orientation.
@@ -133,6 +175,7 @@ export function TiltWallpaper({
 
     const draw = (now: number) => {
       frame = 0;
+      if (!lapStart) lapStart = now;
       // 3. No reading yet, or none for a while: sway slowly on our own.
       if (!lastReading || now - lastReading > 1500) {
         const t = now / 1000;
@@ -142,14 +185,14 @@ export function TiltWallpaper({
       current.x += (target.x - current.x) * EASE;
       current.y += (target.y - current.y) * EASE;
       for (const layer of layers) {
-        const x = Math.round(-current.x * layer.depth * 10) / 10;
-        const y = Math.round(-current.y * layer.depth * 10) / 10;
+        const x = round(-current.x * layer.depth);
+        const y = round(-current.y * layer.depth);
         let transform = `translate3d(${x}px, ${y}px, 0)`;
         if (layer.turn) {
           // Turn towards the tilt, seen with perspective: the near side grows
           // and the far side shrinks, like a real object.
-          const ry = Math.round(current.x * layer.turn * 10) / 10;
-          const rx = Math.round(-current.y * layer.turn * 0.7 * 10) / 10;
+          const ry = round(current.x * layer.turn);
+          const rx = round(-current.y * layer.turn * 0.7);
           transform = `perspective(600px) ${transform} rotateX(${rx}deg) rotateY(${ry}deg)`;
         }
         // Only touch the page when the position really changed.
@@ -158,29 +201,33 @@ export function TiltWallpaper({
           layer.shown = transform;
         }
       }
+      drawRing(lapAt + (now - lapStart) / 1000 / LAP_SECONDS, current.x, current.y);
       if (visible) frame = requestAnimationFrame(draw);
     };
     // Start moving only once the page has finished loading, so the motion
-    // doesn't compete with it for the phone's attention.
+    // doesn't compete with it for the phone's attention. Until then the icons
+    // are parked around him.
+    drawRing(0.06, 0, 0);
     let ready = document.readyState === "complete";
-    const kick = () => {
+    const start = () => {
       if (!frame && visible && ready) frame = requestAnimationFrame(draw);
     };
     const onLoaded = () => {
       ready = true;
-      kick();
+      start();
     };
     if (!ready) window.addEventListener("load", onLoaded, { once: true });
 
     const seen = new IntersectionObserver(([entry]) => {
       visible = entry?.isIntersecting ?? true;
-      if (visible) kick();
+      if (visible) start();
       else if (frame) {
         cancelAnimationFrame(frame);
         frame = 0;
       }
     });
     seen.observe(el);
+    window.addEventListener("resize", measure);
 
     const listen = () => {
       window.addEventListener("deviceorientation", onOrientation);
@@ -188,8 +235,8 @@ export function TiltWallpaper({
     };
     listen(); // Android sends readings without asking
 
-    // iPhone: no readings until allowed, and Apple only lets a site ask after
-    // a tap. So if nothing has arrived after a moment, ask on the first tap.
+    // iPhone: no readings until allowed, and Apple only lets a site ask during
+    // a tap. So if nothing has arrived after a moment, ask on the first touch.
     const DOE = window.DeviceOrientationEvent as OrientationEventWithPermission | undefined;
     let declined = false;
     try {
@@ -197,8 +244,12 @@ export function TiltWallpaper({
     } catch {
       // storage blocked: ask again next visit
     }
-    const askOnTap = () => {
+    const stopAsking = () => {
+      document.removeEventListener("touchend", askOnTap, true);
       document.removeEventListener("click", askOnTap, true);
+    };
+    const askOnTap = () => {
+      stopAsking();
       if (lastReading) return; // readings arrived meanwhile: nothing to ask
       DOE?.requestPermission?.()
         .then((answer) => {
@@ -217,16 +268,18 @@ export function TiltWallpaper({
     };
     const askTimer = window.setTimeout(() => {
       if (!lastReading && !declined && typeof DOE?.requestPermission === "function") {
+        document.addEventListener("touchend", askOnTap, true);
         document.addEventListener("click", askOnTap, true);
       }
     }, 1000);
-    kick();
+    start();
 
     return () => {
       window.removeEventListener("deviceorientation", onOrientation);
       window.removeEventListener("devicemotion", onMotion);
       window.removeEventListener("load", onLoaded);
-      document.removeEventListener("click", askOnTap, true);
+      window.removeEventListener("resize", measure);
+      stopAsking();
       clearTimeout(askTimer);
       seen.disconnect();
       if (frame) cancelAnimationFrame(frame);
@@ -234,12 +287,14 @@ export function TiltWallpaper({
   }, []);
 
   return (
-    <div ref={scene} className={cn("k-home-bg relative isolate", className)}>
+    <div ref={scene} className={cn("k-home-base relative isolate", className)}>
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
       >
-        <IconLayer icons={FAR_ICONS} depth={12} />
+        {/* Background blobs: a little larger than the screen, so they can
+            slide against the tilt without showing an edge. */}
+        <div data-depth="-18" className="k-home-bg absolute -inset-8 will-change-transform" />
         {/* The boy: under the search bar, his hands just above the categories.
             Turns around his feet, so his head swings the most. The photo's
             shoulders are cut off at its sides, so an oval fade softens those
@@ -247,7 +302,7 @@ export function TiltWallpaper({
         <div
           data-depth="26"
           data-turn="18"
-          className="absolute inset-x-0 top-[10rem] flex origin-bottom justify-center will-change-transform"
+          className="absolute inset-x-0 top-[10rem] z-10 flex origin-bottom justify-center will-change-transform"
         >
           <img
             src={personPhoto}
@@ -259,43 +314,28 @@ export function TiltWallpaper({
             className="h-auto w-[60%] max-w-[18rem] drop-shadow-[0_18px_22px_rgb(20_80_60/0.25)] [mask-image:radial-gradient(ellipse_60%_72%_at_50%_36%,#000_72%,transparent_98%)]"
           />
         </div>
-        <IconLayer icons={NEAR_ICONS} depth={44} />
+        {/* The ring of icons, centred on his middle. Each icon's place, size
+            and whether it is in front of or behind him is set as it goes
+            round (see drawRing above). */}
+        <div
+          ref={ring}
+          className="contents [&>img]:absolute [&>img]:top-[calc(10rem+9.5rem)] [&>img]:left-1/2 [&>img]:will-change-transform"
+        >
+          {ICONS.map((src, i) => (
+            <img
+              key={i}
+              src={src}
+              alt=""
+              width={ICON_SIZE}
+              height={ICON_SIZE}
+              decoding="async"
+              className="drop-shadow-[0_10px_12px_rgb(20_80_60/0.28)]"
+              style={{ width: ICON_SIZE, height: ICON_SIZE }}
+            />
+          ))}
+        </div>
       </div>
       {children}
-    </div>
-  );
-}
-
-function IconLayer({ icons, depth }: { icons: FloatIcon[]; depth: number }) {
-  return (
-    <div data-depth={depth} className="absolute inset-0 will-change-transform">
-      {icons.map((icon, i) => (
-        <span
-          key={i}
-          className="absolute"
-          style={{
-            left: `${icon.x}%`,
-            top: `${icon.y}%`,
-            width: icon.size,
-            height: icon.size,
-            transform: `translate(-50%, -50%) rotate(${icon.turn}deg)`,
-          }}
-        >
-          <img
-            src={icon.src}
-            alt=""
-            width={icon.size}
-            height={icon.size}
-            decoding="async"
-            className="k-float h-full w-full drop-shadow-[0_10px_12px_rgb(20_80_60/0.28)]"
-            // Each icon bobs at its own pace, so they never move in step.
-            style={{
-              animationDelay: `${-i * 1.3 - depth / 10}s`,
-              animationDuration: `${5 + (i % 3)}s`,
-            }}
-          />
-        </span>
-      ))}
     </div>
   );
 }
