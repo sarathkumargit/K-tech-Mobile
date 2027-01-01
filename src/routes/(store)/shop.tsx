@@ -65,7 +65,7 @@ function ShopPage() {
     <div>
       <section className="border-b border-border bg-cozy-peach">
         <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-          <nav className="text-xs text-foreground/60">
+          <nav aria-label="Breadcrumb" className="text-xs text-muted-foreground">
             <Link to="/" className="hover:text-primary">
               Home
             </Link>
@@ -158,11 +158,16 @@ function ShopPage() {
               onRetry={() => products.refetch()}
             />
           ) : products.data && products.data.length > 0 ? (
-            <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
-              {products.data.map((product) => (
-                <ProductCard key={product.id} product={product} />
-              ))}
-            </div>
+            <>
+              {/* Keeps the heading order right for screen readers (h1 → h2 → card h3). */}
+              <h2 className="sr-only">Products</h2>
+              <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
+                {products.data.map((product, i) => (
+                  // The first row is on screen at once: no lazy loading there.
+                  <ProductCard key={product.id} product={product} priority={i < 2} />
+                ))}
+              </div>
+            </>
           ) : (
             <EmptyState
               title={search || category ? "No products found" : "No products available"}

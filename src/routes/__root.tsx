@@ -27,6 +27,12 @@ import { THEME_INIT_SCRIPT } from "@/lib/theme";
 function NotFoundComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
+      {/* The server answers unknown addresses with the app (status 200), so
+          tell search engines here that this page doesn't exist: no index,
+          and its own title instead of the home page's. React puts these
+          two tags in the page's <head>. */}
+      <title>{`Page not found — ${SITE_NAME}`}</title>
+      <meta name="robots" content="noindex" />
       <div className="max-w-md text-center">
         <h1 className="font-display text-7xl text-primary">404</h1>
         <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>

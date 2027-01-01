@@ -58,6 +58,7 @@ export function CategoryGrid({
     return (
       <div
         className={cn("frost grid grid-cols-4 gap-2.5 rounded-[28px] p-2.5", className)}
+        role="status"
         aria-label="Loading categories"
       >
         {Array.from({ length: 10 }, (_, i) => (

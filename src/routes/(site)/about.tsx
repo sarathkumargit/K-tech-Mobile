@@ -14,8 +14,7 @@ function AboutPage() {
     <div>
       <section className="bg-cozy-peach">
         <div className="mx-auto max-w-4xl px-4 py-14 text-center sm:px-6 lg:px-8">
-          <span className="text-sm font-semibold text-primary">Our Story</span>
-          <h1 className="mt-3 font-display text-5xl tracking-tight text-foreground sm:text-6xl">
+          <h1 className="font-display text-5xl tracking-tight text-foreground sm:text-6xl">
             Your Trusted Mobile Shop
           </h1>
           <p className="mx-auto mt-4 max-w-2xl text-base text-foreground/75">
@@ -94,7 +93,7 @@ function AboutPage() {
             </p>
             <button
               onClick={openRepair}
-              className="mt-5 inline-flex items-center gap-2 rounded-xl bg-primary-foreground px-5 py-2.5 text-sm font-semibold text-cozy-burnt transition-colors hover:bg-primary-foreground/90"
+              className="mt-5 inline-flex items-center gap-2 rounded-xl bg-primary-foreground px-5 py-2.5 text-sm font-semibold text-cozy-burnt transition-colors hover:bg-primary-foreground/90 dark:text-[#1f55c8]"
             >
               <Wrench className="h-4 w-4" />
               Book a Repair

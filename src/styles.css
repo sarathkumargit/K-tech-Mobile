@@ -107,7 +107,7 @@
   --muted-foreground: #5b6475;
   --accent: #e8eefb;
   --accent-foreground: #111827;
-  --destructive: oklch(0.577 0.245 27.325);
+  --destructive: #d4000a; /* red that stays readable on the light grey page (5.1:1) */
   --destructive-foreground: oklch(0.984 0.003 247.858);
   --border: #e2e5eb;
   --input: #d5dae3;
@@ -308,6 +308,18 @@
     radial-gradient(65% 40% at 0% 42%, rgb(30 95 75 / 0.5), transparent 70%),
     linear-gradient(180deg, #08130f 0%, #06100d 60%, #070b12 100%);
 }
+/* Dark mode: the bright blue (#3d7eff) is right for blue text on the dark
+   background, but white text on it is too faint to read easily (3.7:1).
+   Filled blue buttons and panels use a deeper blue instead (6.6:1 with
+   white, still 4.8:1 for the see-through badges in the footer), and a
+   little darker still on hover. */
+.dark :is(.bg-primary, .bg-cozy-burnt, .glass-primary) {
+  background-color: #1f55c8;
+}
+.dark :is(a, button):is(.bg-primary, .bg-cozy-burnt, .glass-primary):hover {
+  background-color: #1a48ad;
+}
+
 /* Light green soap bubbles in the phone home scene: a clear middle, a
    glossy highlight and a soft mint-tinted rim. */
 .k-bubble {

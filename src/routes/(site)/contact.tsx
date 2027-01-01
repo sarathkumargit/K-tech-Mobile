@@ -14,15 +14,14 @@ export const Route = createFileRoute("/(site)/contact")({
 });
 
 function ContactPage() {
-  const { settings } = useSiteSettings();
+  const { settings, isLoading } = useSiteSettings();
   const whatsapp = whatsappLink(settings?.whatsapp_number);
   const { open: openRepair } = useRepair();
   return (
     <div>
       <section className="bg-cozy-peach">
         <div className="mx-auto max-w-4xl px-4 py-14 text-center sm:px-6 lg:px-8">
-          <span className="text-sm font-semibold text-primary">We're Here to Help</span>
-          <h1 className="mt-3 font-display text-5xl tracking-tight text-foreground sm:text-6xl">
+          <h1 className="font-display text-5xl tracking-tight text-foreground sm:text-6xl">
             Get in Touch
           </h1>
           <p className="mx-auto mt-4 max-w-2xl text-base text-foreground/75">
@@ -39,7 +38,24 @@ function ContactPage() {
               Contact Details
             </h2>
             <div className="mt-5 space-y-3">
-              {!settings && <LoadingState label="Loading contact details…" className="py-8" />}
+              {!settings && isLoading && (
+                <LoadingState label="Loading contact details…" className="py-8" />
+              )}
+              {!settings && !isLoading && (
+                // The details come from the database; if it can't be reached
+                // (offline, or the server is waking up), say so instead of
+                // spinning forever.
+                <div className="rounded-2xl border border-border bg-card p-5 text-sm text-muted-foreground">
+                  <p>Contact details couldn't load. Check your connection and try again.</p>
+                  <button
+                    type="button"
+                    onClick={() => window.location.reload()}
+                    className="mt-3 font-semibold text-primary hover:underline"
+                  >
+                    Try again
+                  </button>
+                </div>
+              )}
               {(settings
                 ? [
                     {
@@ -74,9 +90,7 @@ function ContactPage() {
                       <Icon className="h-5 w-5" />
                     </div>
                     <div>
-                      <p className="text-xs uppercase tracking-wide text-muted-foreground">
-                        {label}
-                      </p>
+                      <p className="text-xs text-muted-foreground">{label}</p>
                       <p className="font-medium text-foreground">{value}</p>
                     </div>
                   </div>

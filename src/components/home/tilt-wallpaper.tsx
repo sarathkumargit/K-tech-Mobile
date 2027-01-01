@@ -44,12 +44,17 @@ import handbagIcon from "@/assets/home-icons/handbag.webp";
 import parcelIcon from "@/assets/home-icons/parcel.webp";
 import { cn } from "@/lib/utils";
 
-const MAX_DEG = 10; // degrees of tilt for full movement
-const EASE = 0.12; // smoothing: share of the remaining distance covered each frame
+// Calm, like the iPhone's Perspective Zoom: it takes a 25 degree turn of the
+// phone to reach the full (small) movement, tiny hand shake is ignored, and
+// every change glides in.
+const MAX_DEG = 25; // degrees of tilt for full movement
+const DEAD_DEG = 0.8; // smaller changes than this (hand shake) are ignored
+const SMOOTH = 0.2; // share of each new sensor reading taken in (filters jitter)
+const EASE = 0.07; // smoothing: share of the remaining distance covered each frame
 // How fast "straight" follows the way the phone is held. Kept slow, so a tilt
 // you hold stays visible for a few seconds instead of drifting back at once.
 const RECENTRE = 0.004;
-const SWAY = 0.75; // strength of the automatic sway (1 = full tilt)
+const SWAY = 0.6; // strength of the automatic sway (1 = full tilt)
 
 // The ring of icons around the boy.
 const ICONS = [cardIcon, bagsIcon, coinIcon, giftIcon, cartIcon, parcelIcon, handbagIcon];
@@ -72,6 +77,19 @@ const NEAR_BUBBLES: Bubble[] = [
 ];
 
 const clamp = (v: number) => Math.max(-1, Math.min(1, v));
+// Difference between two angles, always the short way round (-180…180).
+const angleDiff = (a: number, b: number) => ((((a - b) % 360) + 540) % 360) - 180;
+// Ignores hand shake, then scales the rest to -1…1.
+const toTilt = (deg: number) =>
+  clamp((Math.sign(deg) * Math.max(0, Math.abs(deg) - DEAD_DEG)) / MAX_DEG);
+const DEG = 180 / Math.PI;
+// Tilt angles from the direction "up" as the phone sees it (x to the right,
+// y to the top, z out of the screen). Unlike the raw angles Android reports,
+// these stay steady when the phone is held upright.
+const anglesFromUp = (x: number, y: number, z: number) => ({
+  side: Math.atan2(-x, Math.hypot(y, z)) * DEG,
+  front: Math.atan2(y, z) * DEG,
+});
 const round = (v: number) => Math.round(v * 10) / 10;
 
 export function TiltWallpaper({
@@ -101,8 +119,8 @@ export function TiltWallpaper({
     const shownZ: string[] = [];
     const drawRing = (lap: number, tiltX: number, tiltY: number) => {
       const rx = radius;
-      const ry = radius * (RING_TIP + tiltY * 0.22); // tip the ring forward / back
-      const lean = ((RING_LEAN + tiltX * 14) * Math.PI) / 180; // and sideways
+      const ry = radius * (RING_TIP + tiltY * 0.08); // tip the ring forward / back
+      const lean = ((RING_LEAN + tiltX * 5) * Math.PI) / 180; // and sideways
       const cosL = Math.cos(lean);
       const sinL = Math.sin(lean);
       icons.forEach((icon, i) => {
@@ -111,7 +129,7 @@ export function TiltWallpaper({
         const oy = Math.sin(a) * ry;
         const front = (Math.sin(a) + 1) / 2; // 0 at the back of the ring, 1 at the front
         // Front icons are nearer, so the tilt shifts them more.
-        const shift = 10 + front * 34;
+        const shift = 4 + front * 14;
         const x = ox * cosL - oy * sinL - tiltX * shift;
         const y = ox * sinL + oy * cosL - tiltY * shift;
         const scale = 0.62 + front * 0.6;
@@ -152,24 +170,34 @@ export function TiltWallpaper({
 
     // A new tilt reading in degrees: left-right (side) and forward-back (front).
     const fromTilt = (side: number, front: number) => {
+      if (!Number.isFinite(side) || !Number.isFinite(front)) return; // bad reading
       // Landscape swaps the axes.
       const angle = screen.orientation?.angle ?? 0;
       if (angle === 90) [side, front] = [front, -side];
       else if (angle === 270 || angle === -90) [side, front] = [-front, side];
       if (!base) base = { side, front };
-      base.side += (side - base.side) * RECENTRE;
-      base.front += (front - base.front) * RECENTRE;
-      target.x = clamp((side - base.side) / MAX_DEG);
-      target.y = clamp((front - base.front) / MAX_DEG);
+      base.side += angleDiff(side, base.side) * RECENTRE;
+      base.front += angleDiff(front, base.front) * RECENTRE;
+      target.x += (toTilt(angleDiff(side, base.side)) - target.x) * SMOOTH;
+      target.y += (toTilt(angleDiff(front, base.front)) - target.y) * SMOOTH;
       lastReading = performance.now();
     };
 
-    // 1. Gyroscope-based orientation.
+    // 1. Gyroscope-based orientation. The raw left-right angle (gamma) jumps
+    // about wildly when the phone is held upright, as most people hold it, so
+    // the angles are turned into the "up" direction first and read from that.
     const onOrientation = (e: DeviceOrientationEvent) => {
       if (e.beta == null || e.gamma == null) return;
-      if (!gyroscope) base = null; // start fresh from the gyroscope's own angles
+      if (!gyroscope) base = null; // start fresh from the gyroscope's readings
       gyroscope = true;
-      fromTilt(e.gamma, e.beta);
+      const b = e.beta / DEG;
+      const g = e.gamma / DEG;
+      const { side, front } = anglesFromUp(
+        -Math.cos(b) * Math.sin(g),
+        Math.sin(b),
+        Math.cos(b) * Math.cos(g),
+      );
+      fromTilt(side, front);
     };
     // 2. Accelerometer only (no gyroscope): work the tilt out from the
     // direction of gravity. Ignored once the gyroscope has given a reading.
@@ -177,8 +205,7 @@ export function TiltWallpaper({
       if (gyroscope) return;
       const g = e.accelerationIncludingGravity;
       if (!g || g.x == null || g.y == null || g.z == null) return;
-      const side = (Math.atan2(-g.x, Math.hypot(g.y, g.z)) * 180) / Math.PI;
-      const front = (Math.atan2(g.y, g.z) * 180) / Math.PI;
+      const { side, front } = anglesFromUp(g.x, g.y, g.z);
       fromTilt(side, front);
     };
 
@@ -207,7 +234,7 @@ export function TiltWallpaper({
           // and the far side shrinks, like a real object.
           const ry = round(current.x * layer.turn);
           const rx = round(-current.y * layer.turn * 0.7);
-          transform = `perspective(500px) ${transform} rotateX(${rx}deg) rotateY(${ry}deg)`;
+          transform = `perspective(900px) ${transform} rotateX(${rx}deg) rotateY(${ry}deg)`;
         }
         // Only touch the page when the position really changed.
         if (transform !== layer.shown) {
@@ -256,7 +283,7 @@ export function TiltWallpaper({
     const onTouchMove = (e: TouchEvent) => {
       const t = e.touches[0];
       if (!t || !touchStart || (lastReading && performance.now() - lastReading < 1500)) return;
-      target.x = clamp(touchStart.tx - (t.clientX - touchStart.x) / 110);
+      target.x = clamp(touchStart.tx - (t.clientX - touchStart.x) / 160);
       target.y = clamp(touchStart.ty - (t.clientY - touchStart.y) / 160);
       lastFinger = performance.now();
     };
@@ -293,15 +320,15 @@ export function TiltWallpaper({
       >
         {/* Background blobs: a little larger than the screen, so they can
             slide against the tilt without showing an edge. */}
-        <div data-depth="-18" className="k-home-bg absolute -inset-8 will-change-transform" />
-        <BubbleLayer bubbles={FAR_BUBBLES} depth={12} />
+        <div data-depth="-12" className="k-home-bg absolute -inset-8 will-change-transform" />
+        <BubbleLayer bubbles={FAR_BUBBLES} depth={6} />
         {/* The boy: under the search bar, his hands just above the categories.
             Turns around his feet, so his head swings the most. The photo's
             shoulders are cut off at its sides, so an oval fade softens those
             edges and the bottom. */}
         <div
-          data-depth="36"
-          data-turn="24"
+          data-depth="14"
+          data-turn="6"
           className="absolute inset-x-0 top-[10rem] z-10 flex origin-bottom justify-center will-change-transform"
         >
           <img
@@ -334,7 +361,7 @@ export function TiltWallpaper({
             />
           ))}
         </div>
-        <BubbleLayer bubbles={NEAR_BUBBLES} depth={54} front />
+        <BubbleLayer bubbles={NEAR_BUBBLES} depth={26} front />
       </div>
       {children}
     </div>

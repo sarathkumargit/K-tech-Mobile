@@ -22,7 +22,7 @@ export function Footer() {
         <div className="grid grid-cols-2 gap-8 md:grid-cols-4">
           <div className="col-span-2 md:col-span-1">
             <div className="flex items-center gap-2">
-              <img src={LOGO} alt="K-Tech" className="h-9 w-9 rounded-xl object-cover" />
+              <img src={LOGO} alt="" className="h-9 w-9 rounded-xl object-cover" />
               <span className="font-display text-2xl tracking-tight">K-TECH</span>
             </div>
             <p className="mt-4 max-w-xs text-sm text-primary-foreground/90">
@@ -34,7 +34,7 @@ export function Footer() {
               href="/k-tech-mobile.apk"
               download="K-Tech.apk"
               type="application/vnd.android.package-archive"
-              className="mt-4 inline-flex items-center gap-2 rounded-full bg-primary-foreground/15 px-3 py-1.5 text-xs font-semibold transition-colors hover:bg-cozy-orange"
+              className="mt-4 inline-flex items-center gap-2 rounded-full bg-primary-foreground/15 px-3 py-1.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-cozy-orange"
             >
               <Download className="h-4 w-4" />
               Download Android App
@@ -102,7 +102,7 @@ export function Footer() {
                 href={whatsapp}
                 target="_blank"
                 rel="noreferrer"
-                className="mt-3 inline-flex items-center gap-2 rounded-full bg-primary-foreground/15 px-3 py-1.5 text-xs font-semibold transition-colors hover:bg-cozy-orange"
+                className="mt-3 inline-flex items-center gap-2 rounded-full bg-primary-foreground/15 px-3 py-1.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-cozy-orange"
               >
                 <MessageCircle className="h-4 w-4" />
                 WhatsApp us
@@ -117,7 +117,7 @@ export function Footer() {
           </span>
           <button
             onClick={openRepair}
-            className="inline-flex items-center gap-1.5 rounded-full bg-primary-foreground/15 px-3 py-1.5 text-xs font-semibold transition-colors hover:bg-cozy-orange"
+            className="inline-flex items-center gap-1.5 rounded-full bg-primary-foreground/15 px-3 py-1.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-cozy-orange"
           >
             <Wrench className="h-3.5 w-3.5" />
             Book a Repair

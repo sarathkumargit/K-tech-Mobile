@@ -90,7 +90,7 @@ export function ProductShelves({
 
 export function ProductShelvesSkeleton() {
   return (
-    <div className="space-y-7" aria-label="Loading products">
+    <div className="space-y-7" role="status" aria-label="Loading products">
       {[0, 1].map((row) => (
         <div key={row}>
           <div className="h-5 w-32 animate-pulse rounded bg-secondary" />

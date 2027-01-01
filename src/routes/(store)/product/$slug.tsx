@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { ProductCard, ProductImage } from "@/components/product/product-card";
+import { resizedUrl } from "@/lib/image";
 import { ProductPrice } from "@/components/product/product-price";
 import { discountPercent, wasPrice } from "@/lib/pricing";
 import { isListing, listingContact, mapsLink, telLink, whatsappForPhone } from "@/lib/listing";
@@ -158,6 +159,7 @@ function ProductPage({ product }: { product: ProductWithImages }) {
               src={gallery[activeImage] ?? null}
               alt={product.name}
               className="h-full w-full object-cover"
+              sizes="(min-width: 1024px) 600px, 100vw"
               priority
             />
             {discount > 0 && (
@@ -183,7 +185,10 @@ function ProductPage({ product }: { product: ProductWithImages }) {
                   }`}
                 >
                   <img
-                    src={img}
+                    src={resizedUrl(img, 160)}
+                    onError={(e) => {
+                      if (e.currentTarget.src !== img) e.currentTarget.src = img;
+                    }}
                     alt=""
                     loading="lazy"
                     decoding="async"

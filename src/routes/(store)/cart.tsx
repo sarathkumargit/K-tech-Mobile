@@ -37,6 +37,8 @@ function CartPage() {
   if (!cart.isSignedIn) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-16">
+        {/* The page's main heading, for screen readers (the message below is the visible one). */}
+        <h1 className="sr-only">Your Cart</h1>
         <EmptyState
           icon={<LogIn className="h-10 w-10" />}
           title="Sign in to see your cart"
@@ -75,6 +77,8 @@ function CartPage() {
   if (lines.length === 0) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-16">
+        {/* The page's main heading, for screen readers (the message below is the visible one). */}
+        <h1 className="sr-only">Your Cart</h1>
         <EmptyState
           icon={<ShoppingBag className="h-10 w-10" />}
           title="Your cart is empty"

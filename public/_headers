@@ -16,7 +16,8 @@
   Referrer-Policy: strict-origin-when-cross-origin
 
   # Disable access to sensitive browser APIs that this site never uses.
-  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  # camera=(self): only this site may use the camera (Admin → "Take photo").
+  Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=(), usb=()
 
   # Content Security Policy — tightened for this SPA + Supabase backend.
   # Update the nonce/hash approach if you add inline scripts in the future.

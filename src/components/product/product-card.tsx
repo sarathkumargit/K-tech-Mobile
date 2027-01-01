@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight, ImageOff, ShoppingBag } from "lucide-react";
 import type { ProductListItem } from "@/services/productService";
@@ -6,8 +7,16 @@ import { CountdownTimer } from "@/components/product/countdown-timer";
 import { ProductPrice } from "@/components/product/product-price";
 import { discountPercent } from "@/lib/pricing";
 import { isListing } from "@/lib/listing";
+import { resizedSrcSet, resizedUrl } from "@/lib/image";
 
-export function ProductCard({ product }: { product: ProductListItem }) {
+export function ProductCard({
+  product,
+  priority = false,
+}: {
+  product: ProductListItem;
+  /** The first cards on screen: load their photo straight away (see ProductImage). */
+  priority?: boolean;
+}) {
   const { add, isAdding } = useCart();
   const discount = discountPercent(product);
   // Services, classes and vehicles: no cart and no stock, just details.
@@ -28,7 +37,7 @@ export function ProductCard({ product }: { product: ProductListItem }) {
       className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-colors hover:border-primary/40"
     >
       <div className="relative aspect-square overflow-hidden bg-secondary/40">
-        <ProductImage src={product.image_url} alt={product.name} />
+        <ProductImage src={product.image_url} alt={product.name} priority={priority} />
         {/* Badges share one row and wrap on narrow cards instead of overlapping */}
         {(discount > 0 || (product.condition && product.condition.toLowerCase() !== "new")) && (
           <div className="absolute inset-x-2 top-2 flex flex-wrap items-start justify-between gap-1">
@@ -64,7 +73,7 @@ export function ProductCard({ product }: { product: ProductListItem }) {
         </h3>
         {(product.brand || product.short_description) && (
           <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
-            {[product.brand, product.short_description].filter(Boolean).join(" · ")}
+            {[product.brand, product.short_description].filter(Boolean).join(", ")}
           </p>
         )}
 
@@ -103,15 +112,21 @@ export function ProductCard({ product }: { product: ProductListItem }) {
   );
 }
 
+// Widths the resized photo is offered in (see lib/image.ts).
+const PHOTO_WIDTHS = [160, 320, 480, 720, 1080] as const;
+
 export function ProductImage({
   src,
   alt,
   className,
   priority = false,
+  sizes = "(min-width: 1024px) 300px, 50vw",
 }: {
   src: string | null;
   alt: string;
   className?: string;
+  /** How wide the picture shows on screen, so the browser fetches no bigger a file. */
+  sizes?: string;
   /**
    * Set on the one image that is the main thing on the screen — the big
    * picture on a product page. Lazy loading is right for a grid, but on the
@@ -120,6 +135,8 @@ export function ProductImage({
    */
   priority?: boolean;
 }) {
+  // If the resized copy can't be loaded, fall back to the original photo.
+  const [useOriginal, setUseOriginal] = useState(false);
   if (!src) {
     return (
       <div className="flex h-full w-full items-center justify-center text-muted-foreground">
@@ -129,7 +146,10 @@ export function ProductImage({
   }
   return (
     <img
-      src={src}
+      src={useOriginal ? src : resizedUrl(src, 720)}
+      srcSet={useOriginal ? undefined : resizedSrcSet(src, PHOTO_WIDTHS)}
+      sizes={useOriginal ? undefined : sizes}
+      onError={() => setUseOriginal(true)}
       alt={alt}
       loading={priority ? "eager" : "lazy"}
       fetchPriority={priority ? "high" : undefined}
@@ -141,7 +161,11 @@ export function ProductImage({
 
 export function ProductGridSkeleton({ count = 8 }: { count?: number }) {
   return (
-    <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4" aria-label="Loading products">
+    <div
+      className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4"
+      role="status"
+      aria-label="Loading products"
+    >
       {Array.from({ length: count }, (_, i) => (
         <div key={i} className="overflow-hidden rounded-2xl border border-border bg-card">
           <div className="aspect-square animate-pulse bg-secondary/60" />

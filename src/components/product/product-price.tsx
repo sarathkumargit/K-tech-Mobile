@@ -17,8 +17,9 @@ export function ProductPrice({
     <div className={cn("flex flex-wrap items-baseline gap-x-2", className)}>
       <span
         className={cn(
-          "font-display text-primary",
-          size === "lg" ? "text-4xl" : size === "md" ? "text-lg" : "text-base",
+          // Keep "Rs." and the amount together on narrow phone cards.
+          "font-display whitespace-nowrap text-primary",
+          size === "lg" ? "text-4xl" : size === "md" ? "text-base sm:text-lg" : "text-base",
         )}
       >
         {formatPrice(product.final_price)}
@@ -26,7 +27,7 @@ export function ProductPrice({
       {was && (
         <span
           className={cn(
-            "text-muted-foreground line-through",
+            "whitespace-nowrap text-muted-foreground line-through",
             size === "lg" ? "text-lg" : "text-xs",
           )}
         >

@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSyncExternalStore } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, Truck, ShieldCheck, RotateCcw, Wrench, Flame, LayoutGrid } from "lucide-react";
+import { Truck, ShieldCheck, RotateCcw, Wrench, Flame, LayoutGrid } from "lucide-react";
 import { ProductCard, ProductGridSkeleton, ProductImage } from "@/components/product/product-card";
 import { ProductPrice } from "@/components/product/product-price";
 import { discountPercent } from "@/lib/pricing";
@@ -97,6 +97,7 @@ function Index() {
 
   const categories = useQuery(categoriesQuery);
   const isDesktop = useIsDesktop();
+  const HeroHeading = isDesktop ? "h1" : "h2";
   const featured = useQuery({
     queryKey: qk.featured,
     queryFn: () => getFeaturedProducts(8),
@@ -114,7 +115,13 @@ function Index() {
       <StoreSchema />
       {/* Home — MOBILE: search bar and category icons, marketplace style */}
       <section className="sm:hidden">
-        <h1 className="sr-only">K-Tech — mobile phones, accessories, tea and more in Sri Lanka</h1>
+        {/* One main heading per page: this one on phones, the hero's on
+            bigger screens (the other layout is hidden, but still in the page). */}
+        {!isDesktop && (
+          <h1 className="sr-only">
+            K-Tech — mobile phones, accessories, tea and more in Sri Lanka
+          </h1>
+        )}
         {/* The photo fills the whole first screen: it starts under the header
             (pulled up by the header's height, 4.5rem) and runs down behind the
             bottom tab bar. Search at the top, the person in the middle, the
@@ -143,19 +150,18 @@ function Index() {
         <div className="absolute inset-0 hidden bg-black/35 dark:block" />
         <div className="relative mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-24">
           <div className="max-w-lg">
-            <span className="glass inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold text-primary">
-              <Flame className="h-3.5 w-3.5 text-[#ff6a2b]" />
-              {offers.data && offers.data.length > 0
-                ? `${offers.data.length} offer${offers.data.length === 1 ? "" : "s"} live now`
-                : "Phones · Accessories · Repairs"}
-            </span>
-            <h1 className="mt-5 font-display text-5xl leading-[1.05] font-bold tracking-tight text-foreground sm:text-6xl">
-              Your Trusted
-              <br />
-              <span className="text-primary">Mobile Phone</span>
-              <br />
+            {/* Shown only when it tells the visitor something: live offers. */}
+            {offers.data && offers.data.length > 0 && (
+              <span className="glass inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold text-primary">
+                <Flame className="h-3.5 w-3.5 text-[#ff6a2b]" />
+                {`${offers.data.length} offer${offers.data.length === 1 ? "" : "s"} live now`}
+              </span>
+            )}
+            <HeroHeading className="mt-5 font-display text-5xl leading-[1.05] font-bold tracking-tight text-foreground sm:text-6xl">
+              Your Trusted <br />
+              Mobile Phone <br />
               Shop
-            </h1>
+            </HeroHeading>
             <p className="mt-5 max-w-md text-base text-foreground/75 sm:text-lg">
               K-Tech brings you brand new &amp; used phones, accessories, and expert repairs — all
               under one roof.
@@ -166,7 +172,6 @@ function Index() {
                 className="glass-primary inline-flex items-center gap-2 rounded-xl px-6 py-3 font-semibold"
               >
                 Shop Now
-                <ArrowRight className="h-4 w-4" />
               </Link>
               <button
                 onClick={openRepair}
@@ -299,7 +304,7 @@ function Index() {
                 search={{ category: "offers" }}
                 className="hidden items-center gap-1 text-sm font-semibold text-primary-foreground hover:underline sm:flex"
               >
-                All Offers <ArrowRight className="h-4 w-4" />
+                All Offers
               </Link>
             </div>
 
@@ -403,7 +408,7 @@ function SectionHeader({
           to={link.to}
           className="hidden items-center gap-1 text-sm font-semibold text-primary hover:text-cozy-burnt sm:flex"
         >
-          {link.label} <ArrowRight className="h-4 w-4" />
+          {link.label}
         </Link>
       )}
     </div>
@@ -447,7 +452,7 @@ function CategoryTile({
 function ContactTile({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-2xl border border-border bg-card p-5 text-center">
-      <p className="text-xs uppercase tracking-wide text-muted-foreground">{label}</p>
+      <p className="text-xs text-muted-foreground">{label}</p>
       <p className="mt-1 font-display text-base text-foreground">{value}</p>
     </div>
   );
@@ -471,9 +476,7 @@ function OfferCard({ product }: { product: ProductListItem }) {
       </div>
       <div className="flex flex-1 flex-col p-3.5">
         {product.offer_title && (
-          <p className="text-[11px] font-bold uppercase tracking-wide text-cozy-burnt">
-            {product.offer_title}
-          </p>
+          <p className="text-xs font-semibold text-cozy-burnt">{product.offer_title}</p>
         )}
         <h3 className="mt-0.5 font-display text-base leading-tight text-foreground">
           {product.name}
@@ -481,9 +484,7 @@ function OfferCard({ product }: { product: ProductListItem }) {
         <ProductPrice product={product} className="mt-2" />
         {product.offer_end_date && (
           <div className="mt-auto pt-3">
-            <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wide text-cozy-burnt">
-              Offer Ends In
-            </p>
+            <p className="mb-1.5 text-xs font-semibold text-cozy-burnt">Offer ends in</p>
             <CountdownTimer end={product.offer_end_date} compact />
           </div>
         )}
